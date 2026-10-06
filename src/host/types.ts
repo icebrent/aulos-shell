@@ -5,6 +5,13 @@ export type HostSnapshot = {
   message: string;
   theme?: "light" | "dark";
   bottomInset: number;
+  topInset?: number;
+  leftInset?: number;
+  rightInset?: number;
+  platform?: "web" | "desktop" | "mobile";
+  displayMode?: "inline" | "fullscreen" | "pip";
+  containerWidth?: number;
+  status?: "connected" | "working" | "error";
 };
 export interface HostAdapter {
   mode: "standalone" | "mcp";

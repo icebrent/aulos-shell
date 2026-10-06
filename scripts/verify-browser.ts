@@ -147,6 +147,152 @@ try {
   await host.goto(`${base}/__mcp-app`);
   await expect(host.locator(".readiness")).toContainText("Bridge unavailable");
   await expect(host.locator(".time")).toBeVisible();
+  // Actual AppBridge and self-contained MCP HTML inside synthetic mobile chrome.
+  await page.unroute("**/api.open-meteo.com/**");
+  await context.route("**/api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        current: { temperature_2m: 18, weather_code: 3, precipitation: 0 },
+        daily: {
+          temperature_2m_max: [22],
+          temperature_2m_min: [14],
+          precipitation_probability_max: [25],
+        },
+      },
+    }),
+  );
+  await host.evaluate(() =>
+    localStorage.setItem(
+      "aulos:location",
+      JSON.stringify({ name: "Test City, Fixture", latitude: 1, longitude: 2 }),
+    ),
+  );
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 393, height: 852 },
+    { width: 430, height: 932 },
+  ]) {
+    await host.setViewportSize(size);
+    for (const inset of ["full", "partial", "missing"]) {
+      await host.goto(`${base}/__host?mobile=1&inset=${inset}`);
+      await expect(frame.locator(".mobile-bridge")).toHaveAttribute(
+        "data-status",
+        "connected",
+      );
+      await expect(frame.locator(".temperature")).toContainText("18");
+      for (const theme of ["light", "dark"]) {
+        await host.evaluate(
+          (value) =>
+            (
+              window as unknown as {
+                aulosTestTheme: (theme: string) => void;
+              }
+            ).aulosTestTheme(value),
+          theme,
+        );
+        await expect(frame.locator("html")).toHaveAttribute(
+          "data-theme",
+          theme,
+        );
+        const geometry = await frame.locator("main").evaluate((main) => {
+          const boxes = [
+            "header",
+            ".theme-button",
+            ".weather",
+            ".companion",
+            ".mobile-information-zone",
+          ].map((selector) => {
+            const box = main.querySelector(selector)!.getBoundingClientRect();
+            return {
+              top: box.top,
+              bottom: box.bottom,
+              height: box.height,
+              left: box.left,
+              right: box.right,
+            };
+          });
+          const info = main.querySelector(".mobile-information-zone")!;
+          return {
+            header: boxes[0],
+            auto: boxes[1],
+            weather: boxes[2],
+            pet: boxes[3],
+            info: boxes[4],
+            safeLine: innerHeight * 0.46,
+            overflow: info.scrollHeight > info.clientHeight,
+            fontSize: parseFloat(
+              getComputedStyle(main.querySelector(".time")!).fontSize,
+            ),
+            horizontalOverflow:
+              document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        expect(geometry.header.top).toBeGreaterThanOrEqual(100);
+        expect(geometry.auto.height).toBeGreaterThanOrEqual(44);
+        expect(geometry.auto.right).toBeLessThanOrEqual(size.width - 24);
+        expect(geometry.weather.bottom).toBeLessThanOrEqual(geometry.safeLine);
+        expect(geometry.info.bottom).toBeCloseTo(geometry.safeLine, 0);
+        expect(geometry.pet.top).toBeGreaterThanOrEqual(
+          geometry.safeLine - 0.1,
+        );
+        expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
+        expect(geometry.overflow).toBe(false);
+        expect(geometry.horizontalOverflow).toBe(false);
+        expect(geometry.fontSize).toBeGreaterThanOrEqual(72);
+        expect(geometry.fontSize).toBeLessThanOrEqual(88);
+        await expect(frame.locator("footer")).toBeHidden();
+        await expect(frame.locator(".pet-caption")).toBeHidden();
+        for (const overlay of [false, true]) {
+          await host.evaluate(
+            (visible) =>
+              (
+                window as unknown as {
+                  aulosTestOverlay: (visible: boolean) => void;
+                }
+              ).aulosTestOverlay(visible),
+            overlay,
+          );
+          await host.screenshot({
+            path: `test-results/host-${size.width}-${inset}-${theme}-${overlay ? "chat" : "ambient"}.png`,
+          });
+        }
+        await frame.getByRole("button", { name: /Appearance:/ }).click();
+        await frame.getByRole("button", { name: /Test City/ }).click();
+        const dialog = await frame.locator("dialog").boundingBox();
+        expect(dialog!.y).toBeGreaterThanOrEqual(88);
+        expect(dialog!.y + dialog!.height).toBeLessThanOrEqual(
+          geometry.safeLine + 1,
+        );
+        await frame
+          .getByRole("button", { name: "Close location settings" })
+          .click();
+        // Restore Auto for host theme checks on the next iteration.
+        await frame
+          .locator("main")
+          .evaluate(() => localStorage.removeItem("aulos:theme"));
+        await host.reload();
+        await expect(frame.locator(".temperature")).toContainText("18");
+      }
+    }
+    await page.setViewportSize(size);
+    await page.goto(base);
+    await expect(page.locator(".time")).toBeVisible();
+    await expect(page.locator(".temperature")).toContainText("18");
+    const standaloneWeather = await page.locator(".weather").boundingBox();
+    expect(
+      standaloneWeather!.y + standaloneWeather!.height,
+    ).toBeLessThanOrEqual(size.height * 0.46);
+    await expect(page.locator("footer")).toBeHidden();
+    await page.screenshot({
+      path: `test-results/standalone-${size.width}-light.png`,
+    });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.screenshot({
+      path: `test-results/standalone-${size.width}-dark.png`,
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+  }
   const restricted = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -164,7 +310,7 @@ try {
   expect(errors).toEqual([]);
   await context.close();
   console.log(
-    "Browser passed: responsive layouts, dark/light, location fallback, saved city, weather failure, reduced motion, actual AppBridge + HTTP tool success/error and host theme.",
+    "Browser passed: desktop, standalone mobile and synthetic mobile host at 390x844/393x852/430x932; light/dark, full/partial/missing insets, stable-zone geometry, overlay on/off, safe location dialog, weather fallback, reduced motion and actual AppBridge + HTTP success/error.",
   );
 } finally {
   await browser.close();

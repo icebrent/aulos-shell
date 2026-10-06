@@ -26,7 +26,7 @@ pnpm dev
 - 地点与外观偏好保存在当前 browser/origin 的 localStorage，可 **Forget location**。存储被宿主禁止时仍可在当前页面使用。
 - 天气直接访问 Open-Meteo；摄氏度、条件、今日最高／最低、降雨概率和有降水时的 mm。天气不可用不影响时间、桌宠或 bridge。
 - **Auto** 外观跟随 MCP host theme，standalone 跟随系统；也可选择 Light / Dark。
-- MCP 中点击 **Check connection**，真实执行 `aulos.getShellStatus`，桌宠依次显示 working → success → idle；失败显示 error → idle。
+- Desktop MCP 中点击 **Check connection**，真实执行 `aulos.getShellStatus`，桌宠依次显示 working → success → idle；失败显示 error → idle。
 
 ## 检查
 
@@ -49,7 +49,7 @@ pnpm verify:browser
 
 实际发布地址：[aulos-shell.vercel.app](https://aulos-shell.vercel.app/)。MCP URL 为 `https://aulos-shell.vercel.app/api/mcp`，`mcp.json` 已配置该地址，`plugin.json` 已记录 homepage。
 
-2026-10-06 远程检查：首页与桌宠资源 HTTP 200，桌面／手机浏览器 smoke 通过。MCP 初始化返回 HTTP 500；Vercel 日志确认服务端 ESM import 缺少扩展名。本地已修正为明确的 `.js` 路径并增加多文件 Node ESM 验证，**修复尚待重新发布后远程复验**。
+2026-10-06 用户实测确认：Vercel remote MCP Plugin、global entrypoint、Desktop/Web 和 iOS ChatGPT Mobile 已正常运行，原生 conversation/composer 与 AULOS 共存。
 
 详细步骤见 [部署说明](docs/deployment.md)、[MCP 集成](docs/mcp-integration.md)、[架构](docs/architecture.md) 和 [桌宠迁移](docs/pet-migration.md)。
 
@@ -57,9 +57,13 @@ pnpm verify:browser
 
 本地 typecheck、lint、单元测试、build、真实 SDK HTTP 协议、多文件 Node ESM serverless 模拟与浏览器 smoke 均有可重复脚本。实际验证记录见 [verification](docs/verification.md)。
 
-**尚未验证**：修复后远程 MCP、ChatGPT Web / Mobile、真实 Plugin 安装、global sidebar 呈现及原生 composer 的实际遮挡。Vercel 已由用户手动发布；本地未关联 Vercel project，未运行 `vercel dev`。serverless 模拟不能替代远程复验。
+**本轮验证边界**：新 Mobile 布局用开发专用 synthetic host 测试标题栏、聊天浮层与 composer；它不代表真实 iOS 的 context/overlay 尺寸。本轮部署后仍需在 ChatGPT Mobile 实机复查。
 
-天气受网络、宿主 CSP 与 Open-Meteo 免费非商业 API 限额影响。iframe geolocation 和持久存储由宿主决定。MCP 的底部空间是保守预留并使用官方 safeAreaInsets，不知道宿主未公开的 composer 高度。
+Mobile 将 `46dvh` 以上作为 stable information zone，下方仅放桌宠与 ambient graphics；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。Auto 按钮至少 44px 高。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
+
+UI resource 已更新为 `ui://aulos-shell/v0.1.1/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
+
+天气受网络、宿主 CSP 与 Open-Meteo 免费非商业 API 限额影响。iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 
 ## 素材与使用范围
 

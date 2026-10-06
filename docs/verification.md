@@ -46,3 +46,17 @@
 - Apple Safari / iOS 实机浏览器；自动浏览器使用 Chromium Edge。
 
 Web 远程已验证项仅限上述范围；本地 MCP 通过不代表远程 MCP 或真实宿主可用。重新发布后按 deployment/mcp-integration 文档逐项复验。
+
+## Mobile layout refinement (2026-10-06)
+
+用户报告上一轮部署后 remote MCP Plugin、global entrypoint、Desktop/Web 与 iOS Mobile 已成功；上面的500记录是较早部署的历史检查，不代表当前宿主状态。
+
+本轮仅更新Mobile布局、公开host layout字段读取、UI资源缓存键和开发测试/文档。关键内容位于46dvh安全线以上，桌宠与ambient背景在下方，底部footer与pet caption在Mobile隐藏。资源URI为v0.1.1，app/status协议版本仍为0.1.0。
+
+- `pnpm typecheck`、`pnpm lint`、`pnpm test`（6项）、`pnpm build`、`pnpm verify:serverless`、`pnpm verify:browser`通过。
+- Edge smoke包含390×844、393×852、430×932；standalone与synthetic MCP host的light/dark，host完整96px、部分47px和缺失top inset，以及有限聊天浮层展开/收起。检查Auto最小44px、天气与location dialog位于stable zone、桌宠位于ambient zone、底部无关键UI、无横向溢出及无pageerror。
+- 正常测试天气在最小390×844也无需stable zone内部滚动；异常/长文本保留内部滚动容错。测试数据为Test City/18°C，不是真实天气。
+- Desktop1440×900的standalone/MCP、light/dark截图与修改前CSS逐像素相等；原有1440×1000 smoke也通过。对比脚本和截图仅保存在忽略的test-results中。
+- `pnpm build`重新生成embedded HTML/module；synthetic chrome/composer/overlay仅存在开发宿主，不进入生产bundle。
+
+真实iOS host context未从本地读取到，88px fallback不是经实机测量的标题栏高度。46dvh是设计边界，不是overlay API；最大synthetic overlay可以覆盖桌宠大部分，关键天气和操作仍露出。Git integration部署完成后需Refresh Plugin并重新打开AULOS，在真实iOS复查新布局；本地测试不声称已验证新版本的实机呈现。

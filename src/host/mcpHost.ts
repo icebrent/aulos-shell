@@ -14,6 +14,7 @@ export function mcpHost(): HostAdapter {
     ready: false,
     message: "Connecting to your host…",
     bottomInset: 0,
+    status: "working",
   };
   const listeners = new Set<() => void>();
   let disposed = false;
@@ -30,6 +31,15 @@ export function mcpHost(): HostAdapter {
     update({
       theme: context?.theme,
       bottomInset: context?.safeAreaInsets?.bottom ?? 0,
+      topInset: context?.safeAreaInsets?.top,
+      leftInset: context?.safeAreaInsets?.left,
+      rightInset: context?.safeAreaInsets?.right,
+      platform: context?.platform,
+      displayMode: context?.displayMode,
+      containerWidth:
+        context?.containerDimensions && "width" in context.containerDimensions
+          ? context.containerDimensions.width
+          : undefined,
     });
   };
   // Notifications are partial; the SDK merges them before dispatching handlers.
@@ -41,8 +51,11 @@ export function mcpHost(): HostAdapter {
       !statusSchema.safeParse(result.structuredContent).success
     ) {
       pet.dispatch("fail");
-      update({ message: "Host tool returned an error. Try again." });
-    } else update({ message: "MCP bridge ready" });
+      update({
+        message: "Host tool returned an error. Try again.",
+        status: "error",
+      });
+    } else update({ message: "MCP bridge ready", status: "connected" });
   };
   return {
     mode: "mcp",
@@ -62,12 +75,17 @@ export function mcpHost(): HostAdapter {
         await app.connect(undefined, { timeout: 10000 });
         if (disposed) return;
         theme(app.getHostContext());
-        update({ ready: true, message: "MCP bridge ready" });
+        update({
+          ready: true,
+          message: "MCP bridge ready",
+          status: "connected",
+        });
         pet.dispatch("ready");
       } catch {
         if (!disposed) {
           update({
             ready: false,
+            status: "error",
             message: "Bridge unavailable · time and weather still work",
           });
           pet.dispatch("fail");
@@ -78,7 +96,7 @@ export function mcpHost(): HostAdapter {
       if (!snapshot.ready || busy) throw new Error("Bridge is not ready.");
       busy = true;
       pet.dispatch("start");
-      update({ message: "Checking the connection…" });
+      update({ message: "Checking the connection…", status: "working" });
       try {
         const result = await app.callServerTool(
           { name: TOOL_NAME, arguments: {} },
@@ -88,13 +106,19 @@ export function mcpHost(): HostAdapter {
         const data = statusSchema.parse(result.structuredContent);
         if (!disposed) {
           pet.dispatch("succeed");
-          update({ message: "Connected. Everything is ready." });
+          update({
+            message: "Connected. Everything is ready.",
+            status: "connected",
+          });
         }
         return data;
       } catch (error) {
         if (!disposed) {
           pet.dispatch("fail");
-          update({ message: "Connection check failed. Try again." });
+          update({
+            message: "Connection check failed. Try again.",
+            status: "error",
+          });
         }
         throw error;
       } finally {

@@ -519,134 +519,6 @@ footer {
     top: 110px;
   }
 }
-@media (max-width: 760px) {
-  .shell {
-    padding: 25px 25px max(25px, env(safe-area-inset-bottom));
-  }
-  .shell.mcp {
-    padding-bottom: calc(
-      108px + max(env(safe-area-inset-bottom), var(--host-bottom, 0px))
-    );
-  }
-  .wordmark {
-    font-size: 18px;
-  }
-  .scene {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    flex: 1;
-  }
-  .clock {
-    padding-top: 52px;
-  }
-  .date {
-    font-size: 16px;
-    margin-bottom: 15px;
-  }
-  .time {
-    font-size: clamp(82px, 23vw, 130px);
-  }
-  .clock-note {
-    margin-top: 18px;
-    font-size: 12px;
-  }
-  .weather {
-    position: relative;
-    top: auto;
-    right: auto;
-    width: 100%;
-    text-align: left;
-    padding: 26px 0 0;
-    max-width: 360px;
-  }
-  .weather-symbol {
-    position: absolute;
-    right: 6px;
-    top: 26px;
-    font-size: 36px;
-  }
-  .temperature {
-    font-size: 38px;
-    margin: 0;
-  }
-  .temperature span {
-    font-size: 18px;
-  }
-  .condition {
-    font-size: 14px;
-    margin: 4px 0;
-  }
-  .weather-title {
-    font-size: 16px;
-    padding-right: 45px;
-  }
-  .weather-details {
-    margin: 4px 0;
-  }
-  .weather-credit {
-    margin-top: 2px;
-  }
-  .companion {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    align-self: center;
-    width: min(100%, 350px);
-    height: auto;
-    min-height: 225px;
-    margin: 16px 0 30px;
-  }
-  .pet-orbit {
-    width: 90%;
-    left: 5%;
-    height: 70px;
-    bottom: 10px;
-  }
-  .pet-shadow {
-    bottom: 37px;
-  }
-  .pet-caption {
-    margin-top: 12px;
-    font-size: 11px;
-  }
-  .scene-label {
-    display: none;
-  }
-  footer {
-    font-size: 10px;
-    align-items: flex-start;
-    padding-top: 17px;
-  }
-  .footer-note {
-    max-width: 110px;
-    text-align: right;
-    font-size: 10px;
-  }
-  .check-button {
-    font-size: 10px;
-    white-space: nowrap;
-    padding: 0;
-  }
-  .ring-one {
-    left: 15%;
-    top: 32%;
-    width: 720px;
-    height: 720px;
-  }
-  .ring-two {
-    left: 20%;
-    top: 30%;
-    width: 820px;
-    height: 820px;
-  }
-  .horizon {
-    top: 66%;
-  }
-  .location-dialog {
-    padding: 22px;
-  }
-}
 @media (max-height: 650px) and (min-width: 761px) {
   .scene {
     min-height: 450px;
@@ -677,4 +549,224 @@ footer {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Desktop wrappers preserve the original containing blocks and geometry. */
+.brand,
+.mobile-information-zone,
+.mobile-ambient-zone {
+  display: contents;
+}
+.mobile-copy,
+.mobile-bridge {
+  display: none;
+}
+
+/* This line is an app design boundary, never a measurement of host chat UI.
+   Header + stable information occupy the first row; only scenery is below it. */
+.shell.mobile {
+  --conversation-safe-line: 46dvh;
+  --mobile-top-inset: calc(
+    max(env(safe-area-inset-top), var(--mobile-top-reserve)) +
+      var(--mobile-app-spacing)
+  );
+  --mobile-bottom-inset: max(
+    24px,
+    env(safe-area-inset-bottom),
+    var(--host-bottom, 0px)
+  );
+  height: 100dvh;
+  min-height: 0;
+  padding: var(--mobile-top-inset)
+    max(24px, env(safe-area-inset-right), var(--host-right))
+    var(--mobile-bottom-inset)
+    max(24px, env(safe-area-inset-left), var(--host-left));
+}
+.shell.mobile header {
+  height: 44px;
+  flex-shrink: 0;
+}
+.mobile .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mobile .wordmark {
+  font-size: 18px;
+}
+.mobile .theme-button {
+  min-height: 44px;
+  min-width: 76px;
+}
+.mobile .mobile-bridge {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mobile-bridge[data-status="working"] {
+  background: #b08a35;
+}
+.mobile-bridge[data-status="error"] {
+  background: #cf7063;
+}
+.mobile .scene {
+  display: grid;
+  grid-template-rows:
+    max(
+      0px,
+      calc(var(--conversation-safe-line) - var(--mobile-top-inset) - 44px)
+    )
+    minmax(0, 1fr);
+  min-height: 0;
+}
+.mobile .mobile-information-zone {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0;
+}
+.mobile .clock {
+  padding-top: 10px;
+}
+.mobile .date {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.mobile .date span {
+  padding: 0;
+}
+.mobile .time {
+  font-size: clamp(72px, 19vw, 88px);
+}
+.mobile .clock-note,
+.mobile .desktop-copy {
+  display: none;
+}
+.mobile .mobile-copy {
+  display: inline;
+}
+.mobile .weather {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: 100%;
+  text-align: left;
+  padding-top: 12px;
+}
+.mobile .weather-symbol {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  font-size: 32px;
+  height: auto;
+}
+.mobile .temperature {
+  display: inline;
+  font-size: 24px;
+  margin: 0;
+  font-weight: 400;
+}
+.mobile .temperature span {
+  font-size: inherit;
+  vertical-align: baseline;
+  line-height: inherit;
+  margin: 0;
+}
+.mobile .condition {
+  display: inline;
+  font-size: 14px;
+  margin: 0;
+}
+.mobile .condition::before {
+  content: " · ";
+}
+.mobile .temperature,
+.mobile .condition {
+  padding-right: 0;
+}
+.mobile .weather:has(.temperature) {
+  padding-right: 38px;
+}
+.mobile .weather-title {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+.mobile .weather-details {
+  margin: 3px 0;
+  font-size: 12px;
+}
+.mobile .location-button {
+  min-height: 44px;
+  padding: 5px 0;
+  line-height: 1.3;
+}
+.mobile .weather-credit {
+  margin-top: 0;
+}
+.mobile .weather-error {
+  font-size: 12px;
+  margin: 3px 0;
+}
+.mobile .mobile-ambient-zone {
+  display: flex;
+  position: relative;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+}
+.mobile .companion {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: min(100%, 380px);
+  height: auto;
+  margin: 0;
+  flex-shrink: 0;
+}
+.mobile .pet-caption,
+.mobile .scene-label,
+.mobile footer {
+  display: none;
+}
+.mobile .pet-orbit {
+  width: 90%;
+  left: 5%;
+  height: 70px;
+  bottom: -4px;
+}
+.mobile .pet-shadow {
+  bottom: 8px;
+}
+.mobile .ambient {
+  top: var(--conversation-safe-line);
+}
+.mobile .ring-one {
+  left: 15%;
+  top: 0;
+  width: 720px;
+  height: 720px;
+}
+.mobile .ring-two {
+  left: 20%;
+  top: 0;
+  width: 820px;
+  height: 820px;
+}
+.mobile .horizon {
+  top: 42%;
+}
+.mobile .location-dialog {
+  padding: 22px;
+  margin-top: var(--mobile-top-inset);
+  max-height: calc(var(--conversation-safe-line) - var(--mobile-top-inset));
+  overflow: auto;
+}
+.mobile .dialog-heading button {
+  min-width: 44px;
+  min-height: 44px;
 }

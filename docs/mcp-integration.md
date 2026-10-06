@@ -23,7 +23,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 ```json
 {
   "ui": {
-    "resourceUri": "ui://aulos-shell/v0.1/home.html",
+    "resourceUri": "ui://aulos-shell/v0.1.1/home.html",
     "visibility": ["app", "model"]
   },
   "openai/ui": { "entrypoints": [{ "type": "global" }] }
@@ -57,7 +57,7 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 
 1. 先手动部署并通过 MCP Inspector 或 `MCP_URL` verifier 检查公开 HTTPS endpoint。
 2. 在 ChatGPT Plugins 点击 plus → **Add custom MCP server**。
-3. 名称填 **AULOS Shell**，Connection 填完整 `https://aulos-shell.vercel.app/api/mcp`。本版无用户账户，选择无需认证的方式。2026-10-06 检查时该 endpoint 返回 500；请先重新发布本地 ESM 修复并通过远程 verifier，再添加连接。
+3. 名称填 **AULOS Shell**，Connection 填完整 `https://aulos-shell.vercel.app/api/mcp`。本版无用户账户，选择无需认证的方式。用户已确认 remote MCP Plugin 与 global entrypoint 正常。UI 资源 URI 更新后，请 Refresh Plugin 并重新打开 AULOS。
 4. 阅读宿主提示，创建为 plugin；查看发现的 tool/resource metadata。
 5. 安装／启用后检查 sidebar 的 AULOS Shell；若当前 host 不展示 global entrypoint，可在新对话选择 plugin 并请求打开 AULOS Shell。
 6. 点击 **Check connection**，验证 working → success → idle；检查主题、城市搜索、手机布局、底部 composer 与定位拒绝 fallback。

@@ -153,14 +153,28 @@ export function Weather() {
       ) : (
         <>
           <p className="weather-title">
-            {location
-              ? loading
-                ? "Looking outside…"
-                : "A pause in the forecast"
-              : "A window to your weather"}
+            <span className="mobile-copy">Weather</span>
+            <span className="desktop-copy">
+              {location
+                ? loading
+                  ? "Looking outside…"
+                  : "A pause in the forecast"
+                : "A window to your weather"}
+            </span>
           </p>
           <p className="weather-details">
-            {location ? "Your time keeps moving." : "Choose a place to begin."}
+            <span className="mobile-copy">
+              {location
+                ? loading
+                  ? "Updating…"
+                  : "Forecast unavailable"
+                : "Choose a place"}
+            </span>
+            <span className="desktop-copy">
+              {location
+                ? "Your time keeps moving."
+                : "Choose a place to begin."}
+            </span>
           </p>
         </>
       )}

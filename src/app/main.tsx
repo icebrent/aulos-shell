@@ -4,11 +4,19 @@ import { Clock } from "../components/Clock/Clock";
 import { Weather } from "../components/Weather/Weather";
 import { Pet } from "../components/Pet/Pet";
 import { host } from "../host";
+import { mobileLayout, MOBILE_APP_SPACING } from "../host/mobileLayout";
 import { readSetting, writeSetting } from "../services/storage";
 import "./style.css";
 type Theme = "auto" | "light" | "dark";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
+  const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
+  useEffect(() => {
+    const resize = () => setViewportWidth(innerWidth);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const layout = mobileLayout(host.mode, context, viewportWidth);
   const petState = useSyncExternalStore(
     host.pet.subscribe,
     host.pet.getSnapshot,
@@ -46,9 +54,15 @@ function Shell() {
   }
   return (
     <main
-      className={`shell ${host.mode}`}
+      className={`shell ${host.mode} ${layout.compact ? "mobile" : ""}`}
       style={
-        { "--host-bottom": `${context.bottomInset}px` } as React.CSSProperties
+        {
+          "--host-bottom": `${context.bottomInset}px`,
+          "--mobile-top-reserve": `${layout.topReserve}px`,
+          "--mobile-app-spacing": `${MOBILE_APP_SPACING}px`,
+          "--host-left": `${context.leftInset ?? 0}px`,
+          "--host-right": `${context.rightInset ?? 0}px`,
+        } as React.CSSProperties
       }
     >
       <div className="ambient" aria-hidden="true">
@@ -57,9 +71,20 @@ function Shell() {
         <div className="horizon" />
       </div>
       <header>
-        <a className="wordmark" href="#" aria-label="AULOS home">
-          AULOS<span className="wordmark-dot">.</span>
-        </a>
+        <div className="brand">
+          <a className="wordmark" href="#" aria-label="AULOS home">
+            AULOS<span className="wordmark-dot">.</span>
+          </a>
+          {host.mode === "mcp" && (
+            <span
+              className="mobile-bridge"
+              data-status={context.status ?? "working"}
+              role="status"
+              aria-label={context.message}
+              title={context.message}
+            />
+          )}
+        </div>
         <button
           className="theme-button"
           onClick={cycleTheme}
@@ -72,12 +97,16 @@ function Shell() {
         </button>
       </header>
       <div className="scene">
-        <Clock />
-        <Weather />
-        <Pet controller={host.pet} />
-        <div className="scene-label" aria-hidden="true">
-          <span className="small-line" />
-          SPACE FOR THE EVERYDAY
+        <div className="mobile-information-zone">
+          <Clock />
+          <Weather />
+        </div>
+        <div className="mobile-ambient-zone">
+          <Pet controller={host.pet} />
+          <div className="scene-label" aria-hidden="true">
+            <span className="small-line" />
+            SPACE FOR THE EVERYDAY
+          </div>
         </div>
       </div>
       <footer>

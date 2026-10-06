@@ -46,4 +46,18 @@ location priority：校验后的已存地点；用户明确点击 geolocation；
 
 天气请求有 12 秒 timeout 与取消信号；切换地点取消旧结果。选中地点后每 15 分钟刷新一次，可见页面才定时发起新请求；天气失败显示局部状态，已有预测保留为 last available。日期按浏览器 timezone，天气今日高低按地点 timezone。
 
-localStorage 禁止或损坏时回退，standalone 与 MCP sandbox 不保证共享 origin 或保存状态。主题 Auto 优先 host，次选系统。MCP safe area 使用官方 bottom inset，加固定 112px composer 预留；真实 composer 布局留待手动验证。
+localStorage 禁止或损坏时回退，standalone 与 MCP sandbox 不保证共享 origin 或保存状态。主题 Auto 优先 host，次选系统。Desktop 保留原有布局。Mobile 分区与 safe area 见下文。
+
+## Mobile host-safe layout
+
+`src/host/mobileLayout.ts` 集中定义响应式判定与顶部预留。使用公开 `platform`、`displayMode`、固定 `containerDimensions.width` 与四边 `safeAreaInsets`；context partial updates 由 SDK 合并。实际 iframe width 与 host 固定 width 取较小值，<=600px 使用 compact；明确 mobile platform 的 <=1024px 也使用 compact。独立模式和明确 web/desktop host 不推断原生 mobile chrome。未知 platform 的窄 MCP fullscreen 使用保守 fallback；inline 不添加 header fallback。
+
+SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 composer 或 conversation overlay 高度；本轮没有真实 iOS context payload。因此 mobile fullscreen 顶部预留取 `max(hostTop, MOBILE_HOST_HEADER_FALLBACK=88px)`，再与 CSS `env(safe-area-inset-top)` 取 max，最后加 `MOBILE_APP_SPACING=12px`。这是最低预留而不是在 hostTop 上加另一份标题栏；例如 hostTop=96px 时最终为108px，而非196px。未知/47px top 为100px。Standalone 使用 env/host top 加12px。fallback 集中定义，真实设备仍须复核。
+
+`.shell.mobile` 使用100dvh，`--conversation-safe-line: 46dvh` 是应用内部设计约束，不是宿主 API。header 在 top inset 后占44px；scene grid 第一行精确到 safe line，`.mobile-information-zone` 放日期、72–88px时钟、紧凑天气与地点入口。异常天气或长地点允许该区内部滚动，内容不侵入 ambient zone。地点 dialog 也限制在 top inset 与 safe line 之间并内部滚动。
+
+第二行 `.mobile-ambient-zone` 从 safe line 开始，桌宠保留最大380px宽，靠区域顶部摆放，以使聊天覆盖下半身时上部仍有露出的机会。pet caption 与 scene label 在 mobile 隐藏，所有 bridge 状态移至顶部状态点（connected/working/error），Check connection 只保留 Desktop。ambient 背景从 safe line 开始。底部仅按 `max(24px, env(bottom), hostBottom)` 留白，桌宠靠上定位，不猜 composer 高度。
+
+Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从48dvh开始的有限聊天浮层；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
+
+UI URI 最小升级至 `ui://aulos-shell/v0.1.1/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
