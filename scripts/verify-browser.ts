@@ -233,8 +233,9 @@ try {
         expect(geometry.weather.bottom).toBeLessThanOrEqual(geometry.safeLine);
         expect(geometry.info.bottom).toBeCloseTo(geometry.safeLine, 0);
         expect(geometry.pet.top).toBeGreaterThanOrEqual(
-          geometry.safeLine - 0.1,
+          geometry.safeLine - 96 - 0.1,
         );
+        expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 95);
         expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
         expect(geometry.overflow).toBe(false);
         expect(geometry.horizontalOverflow).toBe(false);

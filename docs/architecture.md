@@ -56,8 +56,8 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 `.shell.mobile` 使用100dvh，`--conversation-safe-line: 46dvh` 是应用内部设计约束，不是宿主 API。header 在 top inset 后占44px；scene grid 第一行精确到 safe line，`.mobile-information-zone` 放日期、72–88px时钟、紧凑天气与地点入口。异常天气或长地点允许该区内部滚动，内容不侵入 ambient zone。地点 dialog 也限制在 top inset 与 safe line 之间并内部滚动。
 
-第二行 `.mobile-ambient-zone` 从 safe line 开始，桌宠保留最大380px宽，靠区域顶部摆放，以使聊天覆盖下半身时上部仍有露出的机会。pet caption 与 scene label 在 mobile 隐藏，所有 bridge 状态移至顶部状态点（connected/working/error），Check connection 只保留 Desktop。ambient 背景从 safe line 开始。底部仅按 `max(24px, env(bottom), hostBottom)` 留白，桌宠靠上定位，不猜 composer 高度。
+第二行 `.mobile-ambient-zone` 从 safe line 开始，桌宠保留最大380px宽，并使用集中定义的 `--mobile-pet-lift: 96px` 向上偏移，允许装饰性头部露入安全线上方。信息区位于更高绘制层，ambient 区不接收点击，避免挡住重要交互。pet caption 与 scene label 在 mobile 隐藏，所有 bridge 状态移至顶部状态点（connected/working/error），Check connection 只保留 Desktop。ambient 背景从 safe line 开始。底部仅按 `max(24px, env(bottom), hostBottom)` 留白，桌宠靠上定位，不猜 composer 高度。
 
-Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从48dvh开始的有限聊天浮层；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
+Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.1.1/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.1.2/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。

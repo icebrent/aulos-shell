@@ -60,3 +60,9 @@ Web 远程已验证项仅限上述范围；本地 MCP 通过不代表远程 MCP 
 - `pnpm build`重新生成embedded HTML/module；synthetic chrome/composer/overlay仅存在开发宿主，不进入生产bundle。
 
 真实iOS host context未从本地读取到，88px fallback不是经实机测量的标题栏高度。46dvh是设计边界，不是overlay API；最大synthetic overlay可以覆盖桌宠大部分，关键天气和操作仍露出。Git integration部署完成后需Refresh Plugin并重新打开AULOS，在真实iOS复查新布局；本地测试不声称已验证新版本的实机呈现。
+
+## Pet headroom adjustment (2026-10-07)
+
+依据用户iOS截图，最大聊天浮层约从47%屏幕高度开始。Mobile桌宠上移96px，允许装饰性头部进入安全线上方；信息区在更高图层，ambient不拦截点击。safe line仍为46dvh，Desktop不变。synthetic overlay起点调整至47dvh，三种指定Mobile尺寸的light/dark、完整/部分/缺失inset及浮层开关smoke通过；截图可见眼睛与上半张脸。真实iOS呈现仍需部署后复查。
+
+build、typecheck、lint、6项单元测试、serverless验证通过；Desktop1440×900的standalone/MCP light/dark截图仍与原始CSS逐像素相同。内嵌MCP HTML已重新生成。UI资源版本更新为v0.1.2，app/tool版本不变。

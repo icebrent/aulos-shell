@@ -23,7 +23,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 ```json
 {
   "ui": {
-    "resourceUri": "ui://aulos-shell/v0.1.1/home.html",
+    "resourceUri": "ui://aulos-shell/v0.1.2/home.html",
     "visibility": ["app", "model"]
   },
   "openai/ui": { "entrypoints": [{ "type": "global" }] }

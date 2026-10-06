@@ -24,7 +24,7 @@ if (mobile) {
     #test-header { top: 0; height: 88px; padding: 14px 24px; }
     #test-header nav { display: flex; justify-content: space-between; padding-top: 18px; }
     #test-composer { bottom: 0; height: 100px; padding: 20px 24px; border-top: 1px solid #d8dcd0; }
-    #test-overlay { top: 48dvh; bottom: 100px; max-height: 42dvh; border-radius: 24px 24px 0 0; padding: 24px; box-shadow: 0 -8px 40px #0001; overflow: auto; }
+    #test-overlay { top: 47dvh; bottom: 100px; max-height: 42dvh; border-radius: 24px 24px 0 0; padding: 24px; box-shadow: 0 -8px 40px #0001; overflow: auto; }
     body[data-theme="dark"] .test-chrome { background: #26302a; color: #e3e7de; }
     </style><div id="test-header" class="test-chrome">9:41<nav><span>☰</span><span>AULOS Shell</span><span>···</span></nav></div>
     <div id="test-overlay" class="test-chrome" hidden>ChatGPT conversation<br><p>This synthetic reply floats on the ambient stage.</p></div>
