@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aulos-shell",
+  "version": "0.1.0",
+  "description": "A quiet personal AI home screen with local time, weather, and a companion.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "AULOS Shell",
+        "shortDescription": "A quiet AI home screen",
+        "longDescription": "Local time, optional weather, and an animated companion in a shared standalone and MCP Apps interface.",
+        "category": "Lifestyle",
+        "capabilities": ["Interactive", "Read"],
+        "composerIcon": "./public/icon.svg",
+        "logo": "./public/icon.svg"
+      }
+    }
+  }
+}

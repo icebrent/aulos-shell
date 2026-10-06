@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { TOOL_NAME, UI_URI, statusSchema } from "../src/shared/protocol";
+const url = new URL(process.env.MCP_URL ?? "http://127.0.0.1:5173/api/mcp");
+const client = new Client({ name: "aulos-verifier", version: "0.1.0" });
+try {
+  await client.connect(new StreamableHTTPClientTransport(url));
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 1);
+  assert.equal(tools[0].name, TOOL_NAME);
+  assert.deepEqual(
+    (tools[0]._meta?.["openai/ui"] as { entrypoints: unknown }).entrypoints,
+    [{ type: "global" }],
+  );
+  assert.equal(
+    (tools[0]._meta?.ui as { resourceUri: string }).resourceUri,
+    UI_URI,
+  );
+  const { resources } = await client.listResources();
+  assert.equal(resources[0].uri, UI_URI);
+  const { contents } = await client.readResource({ uri: UI_URI });
+  assert.equal(contents[0].mimeType, RESOURCE_MIME_TYPE);
+  assert.ok("text" in contents[0]);
+  const html = contents[0].text;
+  assert.ok(html.includes("data:image/png;base64,"));
+  assert.ok(!/<(?:script|link)\b[^>]+(?:src|href)=/.test(html));
+  assert.ok(Buffer.byteLength(html) < 4_000_000);
+  for (let index = 0; index < 2; index++) {
+    const result = await client.callTool({ name: TOOL_NAME, arguments: {} });
+    assert.ok(!result.isError);
+    statusSchema.parse(result.structuredContent);
+  }
+  const invalid = await client.callTool({ name: "unknown", arguments: {} });
+  assert.equal(invalid.isError, true);
+  assert.equal((await fetch(url, { method: "GET" })).status, 405);
+  assert.equal((await fetch(url, { method: "OPTIONS" })).status, 204);
+  const malformed = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: "{invalid",
+  });
+  assert.equal(malformed.status, 400);
+  console.log(
+    "MCP passed: initialize, tool/resource discovery, global entrypoint, embedded UI, repeated calls, errors, OPTIONS/GET.",
+  );
+} finally {
+  await client.close();
+}

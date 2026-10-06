@@ -1,0 +1,7 @@
+/* Host style variables are applied in the adapter; the shell keeps its own quiet palette. */
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+}
