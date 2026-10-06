@@ -25,7 +25,7 @@ const html = `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta n
 await mkdir("generated", { recursive: true });
 const icons = await Promise.all(
   ["light", "dark"].map(async (theme) => ({
-    src: `data:image/svg+xml;base64,${(await readFile(theme === "light" ? "public/icon.svg" : "public/icon-dark.svg")).toString("base64")}`,
+    src: `data:image/svg+xml;base64,${(await readFile(theme === "light" ? "public/icon-sidebar.svg" : "public/icon-sidebar-dark.svg")).toString("base64")}`,
     mimeType: "image/svg+xml",
     sizes: ["any"],
     theme,

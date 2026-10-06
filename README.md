@@ -48,7 +48,7 @@ pnpm verify:browser
 
 ## 部署和 MCP
 
-图标沿用现有 A 标志：`public/icon.svg` 为浅色版，`public/icon-dark.svg` 为深色版。插件 manifest 配置 `logo` / `logoDark` 与 `composerIcon` / `composerIconDark`；网站 favicon 跟随系统主题。MCP 的 server、tool 和 resource discovery 提供带 `theme` 的内嵌 SVG 图标，无需宿主额外请求素材。实际采用哪个图标由宿主决定。
+图标沿用现有 A 标志：`public/icon.svg` 为浅色版，`public/icon-dark.svg` 为深色版。插件 manifest 配置 `logo` / `logoDark` 与 `composerIcon` / `composerIconDark`；网站 favicon 跟随系统主题。MCP 的 server、tool 和 resource discovery 使用 `public/icon-sidebar.svg` / `public/icon-sidebar-dark.svg`，提供带 `theme` 的内嵌透明 SVG 图标，无需宿主额外请求素材。侧边栏图标只保留 A 字形，避免单色遮罩把不透明背景显示为实心方块；实际采用哪个图标由宿主决定。
 
 通过 URL 添加 custom remote MCP 时，本地 `plugin.json` 不会自动上传；插件列表的主图标需要在宿主提供的图标设置或插件发布流程中配置。部署后 Refresh Plugin 可重新获取 MCP 图标元数据，不能保证同时更新列表中的连接图标。
 

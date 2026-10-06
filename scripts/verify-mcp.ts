@@ -15,6 +15,10 @@ function verifyIcons(icons: { src: string; theme?: string }[] | undefined) {
     const svg = Buffer.from(icon.src.split(",")[1], "base64").toString();
     assert.ok(svg.includes('viewBox="0 0 64 64"'));
     assert.ok(svg.includes("</svg>"));
+    assert.ok(
+      !svg.includes("<rect"),
+      "MCP icons must not mask the A with a background",
+    );
   }
 }
 const url = new URL(process.env.MCP_URL ?? "http://127.0.0.1:5173/api/mcp");
