@@ -72,3 +72,13 @@ build、typecheck、lint、6项单元测试、serverless验证通过；Desktop14
 在上一版基础上再上移36px并右移48px；集中定义的Mobile偏移为lift=132px、shift=48px，Desktop不变。UI resource更新至v0.1.3。按用户最大浮层位置继续使用47dvh synthetic overlay。
 
 三个指定尺寸的browser smoke通过。额外逐一检查idle/greet/think/happy图像及idle/connecting/working/success/error动画的0%、25%、50%、75%、100%阶段；基于原始637×393图像中面部x=260..430、下巴y<=216的保守测试边界，面部距离47dvh浮层至少10px，位于画面右半边，与天气图标保持至少12px水平间距。测试边界仅用于synthetic fixture，不读取宿主overlay API。build、typecheck、lint、6项单元测试、serverless验证通过；Desktop1440×900的standalone/MCP light/dark截图仍与原始CSS逐像素相同。实机效果需部署后复核。
+
+## Plugin host-location weather (2026-10-07)
+
+本轮仅修改天气/位置链路。`aulos.getShellStatus` 从 tool-call `_meta["openai/userLocation"]` 读取可选 coarse hint，server 查询 Open-Meteo；Plugin 天气与城市搜索不再使用 iframe fetch。manual → host → 主动 browser → Set location。host/browser 不持久化；manual 只缓存用户选择与其上次 snapshot，重开时显示 Last forecast，主动 Refresh 更新。
+
+最终 `pnpm typecheck`、`pnpm lint`、`pnpm test`（11 项）、`pnpm build`、`pnpm verify:serverless`、`pnpm verify:mcp`、`pnpm verify:browser` 均通过。离线 provider/fetch fixtures 覆盖真实 MCP SDK metadata 传递、坐标查询、城市/region/country 解析、缺失/错误 hint、manual 优先、browser fallback、503/网络错误/超时/abort 与 ready 降级。协议验证确认唯一 tool、global entrypoint、v0.1.4 UI URI 和空 CSP connectDomains。
+
+Edge AppBridge smoke 验证 initial result 直接显示 18°C，mount tool calls=0；Refresh 后19°C且只增加一次请求；Check connection 不增加天气请求；manual 选择、重新打开使用其上次 snapshot、Forget 回到 host。Plugin iframe 对 Open-Meteo 请求数=0。原有 standalone、受限存储、Desktop、三种 Mobile 尺寸、light/dark、inset/overlay、stable-zone 与 pageerror 检查通过。使用独立本地 HTTP/HMR 端口避开用户已有 dev server，未修改项目端口配置。
+
+测试天气全部为 synthetic fixtures；未声称已实测本次真实 ChatGPT iOS host metadata。Git-based Vercel 部署完成后需在 Plugin 中 Refresh 并重开 AULOS，再复查 Mobile 自动天气。host 没有位置 hint 时仍需 Set location。

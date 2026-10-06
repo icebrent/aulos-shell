@@ -55,7 +55,12 @@ export function mcpHost(): HostAdapter {
         message: "Host tool returned an error. Try again.",
         status: "error",
       });
-    } else update({ message: "MCP bridge ready", status: "connected" });
+    } else
+      update({
+        shellStatus: statusSchema.parse(result.structuredContent),
+        message: "MCP bridge ready",
+        status: "connected",
+      });
   };
   return {
     mode: "mcp",
@@ -86,7 +91,7 @@ export function mcpHost(): HostAdapter {
           update({
             ready: false,
             status: "error",
-            message: "Bridge unavailable · time and weather still work",
+            message: "Bridge unavailable · time still works",
           });
           pet.dispatch("fail");
         }
@@ -99,7 +104,7 @@ export function mcpHost(): HostAdapter {
       update({ message: "Checking the connection…", status: "working" });
       try {
         const result = await app.callServerTool(
-          { name: TOOL_NAME, arguments: {} },
+          { name: TOOL_NAME, arguments: { connectionOnly: true } },
           { timeout: 10000 },
         );
         if (result.isError) throw new Error("Tool failed");
@@ -124,6 +129,15 @@ export function mcpHost(): HostAdapter {
       } finally {
         busy = false;
       }
+    },
+    async weatherRequest(input) {
+      if (!snapshot.ready) throw new Error("Bridge is not ready.");
+      const result = await app.callServerTool(
+        { name: TOOL_NAME, arguments: input },
+        { timeout: 15000 },
+      );
+      if (result.isError) throw new Error("Weather unavailable");
+      return statusSchema.parse(result.structuredContent);
     },
     dispose() {
       disposed = true;

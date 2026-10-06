@@ -5,7 +5,7 @@ import {
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { TOOL_NAME } from "../src/shared/protocol";
+import { TOOL_NAME, statusSchema } from "../src/shared/protocol";
 const client = new Client({ name: "AULOS local test host", version: "0.1.0" });
 await client.connect(
   new StreamableHTTPClientTransport(new URL("/api/mcp", location.href)),
@@ -13,6 +13,39 @@ await client.connect(
 const iframe = document.querySelector<HTMLIFrameElement>("#app")!;
 const options = new URLSearchParams(location.search);
 const mobile = options.get("mobile") === "1";
+let weatherCalls = 0;
+let toolCalls = 0;
+const fixtureWeather = (args: Record<string, unknown> = {}) => {
+  const location = args.location ?? {
+    name: "Host City",
+    city: "Host City",
+    source: "host",
+    latitude: 3,
+    longitude: 4,
+  };
+  return {
+    content: [],
+    structuredContent: statusSchema.parse({
+      name: "AULOS Shell",
+      version: "0.1.0",
+      status: "ready",
+      location,
+      weatherStatus: "available",
+      weather: {
+        location,
+        updatedAt: new Date().toISOString(),
+        current: {
+          temperature: 18 + weatherCalls,
+          condition: "Overcast",
+          high: 22,
+          low: 14,
+          rain: 25,
+          precipitation: 0,
+        },
+      },
+    }),
+  };
+};
 const top = options.get("inset") === "partial" ? 47 : 96;
 if (mobile) {
   // Synthetic chrome lives outside the app iframe, in this dev-only host.
@@ -54,6 +87,7 @@ const bridge = new AppBridge(
   },
 );
 bridge.oncalltool = async (params) => {
+  toolCalls++;
   if (params.name !== TOOL_NAME) throw new Error("Unknown tool");
   // Explicit synthetic failure for regression tests, confined to the local host.
   if (new URLSearchParams(location.search).get("error") === "1")
@@ -62,18 +96,33 @@ bridge.oncalltool = async (params) => {
       content: [{ type: "text", text: "Synthetic test failure" }],
     };
   await new Promise((resolve) => setTimeout(resolve, 400));
+  if (options.get("weather") === "1" && !params.arguments?.connectionOnly) {
+    weatherCalls++;
+    if (params.arguments?.cityQuery)
+      return {
+        content: [],
+        structuredContent: statusSchema.parse({
+          name: "AULOS Shell",
+          version: "0.1.0",
+          status: "ready",
+          cities: [{ name: "Test City, Fixture", latitude: 1, longitude: 2 }],
+        }),
+      };
+    return fixtureWeather(params.arguments);
+  }
   return (await client.callTool({
     name: TOOL_NAME,
-    arguments: {},
+    arguments: params.arguments ?? {},
   })) as CallToolResult;
 };
 bridge.oninitialized = async () => {
   await bridge.sendToolInput({ arguments: {} });
+  const initial = (await client.callTool({
+    name: TOOL_NAME,
+    arguments: {},
+  })) as CallToolResult;
   await bridge.sendToolResult(
-    (await client.callTool({
-      name: TOOL_NAME,
-      arguments: {},
-    })) as CallToolResult,
+    options.get("weather") === "1" ? fixtureWeather() : initial,
   );
 };
 await bridge.connect(
@@ -82,6 +131,7 @@ await bridge.connect(
 iframe.src = "/__mcp-app";
 // Test-only host control for checking official host-context updates.
 Object.assign(window, {
+  aulosWeatherCalls: () => ({ weatherCalls, toolCalls }),
   aulosTestInset: () =>
     bridge.setHostContext({
       safeAreaInsets: { top: 0, right: 0, bottom: 36, left: 0 },

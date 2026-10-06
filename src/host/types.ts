@@ -1,4 +1,4 @@
-import type { ShellStatus } from "../shared/protocol";
+import type { ShellStatus, StatusInput } from "../shared/protocol";
 import type { PetController } from "../pet/controller";
 export type HostSnapshot = {
   ready: boolean;
@@ -12,6 +12,7 @@ export type HostSnapshot = {
   displayMode?: "inline" | "fullscreen" | "pip";
   containerWidth?: number;
   status?: "connected" | "working" | "error";
+  shellStatus?: ShellStatus;
 };
 export interface HostAdapter {
   mode: "standalone" | "mcp";
@@ -20,5 +21,6 @@ export interface HostAdapter {
   subscribe(listener: () => void): () => void;
   connect(): Promise<void>;
   checkStatus(): Promise<ShellStatus>;
+  weatherRequest?(input: StatusInput): Promise<ShellStatus>;
   dispose(): void;
 }

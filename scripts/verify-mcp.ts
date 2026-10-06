@@ -22,6 +22,11 @@ try {
   assert.equal(resources[0].uri, UI_URI);
   const { contents } = await client.readResource({ uri: UI_URI });
   assert.equal(contents[0].mimeType, RESOURCE_MIME_TYPE);
+  assert.deepEqual(
+    (contents[0]._meta?.ui as { csp: { connectDomains: string[] } }).csp
+      .connectDomains,
+    [],
+  );
   assert.ok("text" in contents[0]);
   const html = contents[0].text;
   assert.ok(html.includes("data:image/png;base64,"));
@@ -30,7 +35,9 @@ try {
   for (let index = 0; index < 2; index++) {
     const result = await client.callTool({ name: TOOL_NAME, arguments: {} });
     assert.ok(!result.isError);
-    statusSchema.parse(result.structuredContent);
+    const data = statusSchema.parse(result.structuredContent);
+    assert.equal(data.weather, null);
+    assert.equal(data.location, null);
   }
   const invalid = await client.callTool({ name: "unknown", arguments: {} });
   assert.equal(invalid.isError, true);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   getWeather,
   locate,
@@ -8,6 +8,11 @@ import {
   type WeatherLocation,
 } from "../../services/weather";
 import { readSetting, writeSetting } from "../../services/storage";
+import { host } from "../../host";
+import {
+  weatherSnapshotSchema,
+  type ResolvedLocation,
+} from "../../shared/weather";
 function savedLocation(): WeatherLocation | null {
   try {
     const data = locationSchema.safeParse(
@@ -19,11 +24,20 @@ function savedLocation(): WeatherLocation | null {
   }
 }
 export function Weather() {
-  const [location, setLocation] = useState(savedLocation);
+  const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
+  const [selected, setSelected] = useState<ResolvedLocation | null>(() => {
+    const saved = savedLocation();
+    return saved ? { ...saved, source: "manual" } : null;
+  });
+  const [runtime, setRuntime] = useState(context.shellStatus);
+  const hostResult = useRef(context.shellStatus);
+  const location =
+    selected?.source === "manual" ? selected : (runtime?.location ?? selected);
   const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [savedForecast, setSavedForecast] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [revision, setRevision] = useState(0);
+  const requestVersion = useRef(0);
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState<WeatherLocation[]>([]);
@@ -34,35 +48,96 @@ export function Weather() {
   const searchAbort = useRef<AbortController | null>(null);
   const version = useRef(0);
   useEffect(() => {
-    if (!location) {
+    if (
+      !context.shellStatus ||
+      context.shellStatus.cities ||
+      context.shellStatus.location?.source === "manual" ||
+      context.shellStatus.location?.source === "browser"
+    )
+      return;
+    hostResult.current = context.shellStatus;
+    if (selected?.source !== "manual") {
+      setRuntime(context.shellStatus);
+      setWeather(context.shellStatus.weather?.current ?? null);
+      setSavedForecast(false);
+      setError(
+        context.shellStatus.weatherStatus === "unavailable"
+          ? "Weather unavailable for now."
+          : "",
+      );
+    }
+  }, [context.shellStatus]);
+  async function refresh(target = selected) {
+    const run = ++requestVersion.current;
+    setLoading(true);
+    try {
+      if (host.mode === "mcp") {
+        const data = await host.weatherRequest!({
+          location: target ?? undefined,
+        });
+        if (run !== requestVersion.current) return;
+        setRuntime(data);
+        setWeather(data.weather?.current ?? null);
+        setSavedForecast(false);
+        setError(
+          data.weatherStatus === "unavailable"
+            ? "Weather unavailable for now."
+            : "",
+        );
+        if (data.location?.source === "host" || !target)
+          hostResult.current = data;
+        if (target?.source === "manual" && data.weather)
+          writeSetting("manualWeather", JSON.stringify(data.weather));
+      } else if (target) {
+        const data = await getWeather(target);
+        if (run !== requestVersion.current) return;
+        setWeather(data);
+        setSavedForecast(false);
+        setError("");
+      }
+    } catch {
+      if (run === requestVersion.current)
+        setError("Weather unavailable for now.");
+    } finally {
+      if (run === requestVersion.current) setLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (host.mode === "mcp") {
+      // Initial result is pushed by the host. Never repeat its tool call on mount.
+      // A server cannot read iframe localStorage: keep manual precedence using only
+      // a previously saved manual forecast, then let the user explicitly refresh.
+      if (selected?.source === "manual") {
+        try {
+          const cached = weatherSnapshotSchema.safeParse(
+            JSON.parse(readSetting("manualWeather") ?? "null"),
+          );
+          setWeather(
+            cached.success &&
+              cached.data.location.source === "manual" &&
+              cached.data.location.latitude === selected.latitude &&
+              cached.data.location.longitude === selected.longitude
+              ? cached.data.current
+              : null,
+          );
+          setSavedForecast(true);
+        } catch {
+          setWeather(null);
+        }
+      }
+      return;
+    }
+    if (!selected) {
       setWeather(null);
       setError("");
       return;
     }
-    const abort = new AbortController();
-    const refresh = async () => {
-      setLoading(true);
-      try {
-        const data = await getWeather(location, abort.signal);
-        if (!abort.signal.aborted) {
-          setWeather(data);
-          setError("");
-        }
-      } catch {
-        if (!abort.signal.aborted) setError("Weather unavailable for now.");
-      } finally {
-        if (!abort.signal.aborted) setLoading(false);
-      }
-    };
-    void refresh();
-    const interval = setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, 900000);
+    void refresh(selected);
     return () => {
-      abort.abort();
-      clearInterval(interval);
+      requestVersion.current++;
     };
-  }, [location, revision]);
+    // Requests follow standalone location changes only; MCP refresh is explicit.
+  }, [selected]);
   useEffect(() => {
     if (editing) dialog.current?.showModal();
     else dialog.current?.close();
@@ -70,16 +145,43 @@ export function Weather() {
   useEffect(
     () => () => {
       version.current++;
+      requestVersion.current++;
       searchAbort.current?.abort();
     },
     [],
   );
-  function choose(city: WeatherLocation | null) {
+  function choose(
+    city: WeatherLocation | null,
+    source: "manual" | "browser" = "manual",
+  ) {
     version.current++;
     searchAbort.current?.abort();
-    setLocation(city);
-    setWeather(null);
-    writeSetting("location", city ? JSON.stringify(city) : null);
+    requestVersion.current++;
+    const target = city ? { ...city, source } : null;
+    setSelected(target);
+    if (host.mode === "mcp") {
+      if (target) void refresh(target);
+      else {
+        setRuntime(hostResult.current);
+        setWeather(hostResult.current?.weather?.current ?? null);
+        setSavedForecast(false);
+        setError(
+          hostResult.current?.weatherStatus === "unavailable"
+            ? "Weather unavailable for now."
+            : "",
+        );
+        setLoading(false);
+      }
+    }
+    if (city) {
+      setWeather(null);
+      setError("");
+    }
+    if (!city) writeSetting("manualWeather", null);
+    writeSetting(
+      "location",
+      city && source === "manual" ? JSON.stringify(city) : null,
+    );
     setEditing(false);
     setCities([]);
     setSearchError("");
@@ -94,7 +196,13 @@ export function Weather() {
     setSearchError("");
     setCities([]);
     try {
-      const results = await searchCities(query.trim(), abort.signal);
+      let results: WeatherLocation[];
+      if (host.mode === "mcp") {
+        const data = await host.weatherRequest!({ cityQuery: query.trim() });
+        if (data.weatherStatus === "unavailable")
+          throw new Error("City search unavailable");
+        results = data.cities ?? [];
+      } else results = await searchCities(query.trim(), abort.signal);
       if (run === version.current) {
         setCities(results);
         if (!results.length)
@@ -114,7 +222,7 @@ export function Weather() {
     setSearchError("");
     try {
       const city = await locate();
-      if (run === version.current) choose(city);
+      if (run === version.current) choose(city, "browser");
     } catch (error) {
       if (run === version.current)
         setSearchError(
@@ -192,14 +300,18 @@ export function Weather() {
         <p className="weather-error" role="status">
           {weather ? "Last available forecast · " : ""}
           {error}{" "}
-          <button
-            className="text-button"
-            onClick={() => setRevision((value) => value + 1)}
-          >
+          <button className="text-button" onClick={() => void refresh()}>
             Retry
           </button>
         </p>
       )}
+      <button
+        className="text-button"
+        disabled={loading || (host.mode === "mcp" && !context.ready)}
+        onClick={() => void refresh()}
+      >
+        Refresh
+      </button>
       {weather && (
         <a
           className="weather-credit"
@@ -207,7 +319,9 @@ export function Weather() {
           target="_blank"
           rel="noreferrer"
         >
-          Weather by Open-Meteo
+          {savedForecast
+            ? "Last forecast · Open-Meteo"
+            : "Weather by Open-Meteo"}
         </a>
       )}
       <dialog
@@ -215,6 +329,7 @@ export function Weather() {
         className="location-dialog"
         onCancel={() => {
           version.current++;
+          requestVersion.current++;
           searchAbort.current?.abort();
           setEditing(false);
         }}
@@ -234,8 +349,8 @@ export function Weather() {
           </button>
         </div>
         <p>
-          Choose a city, or share your location once. Saved only in this
-          browser. Coordinates go directly to Open-Meteo.
+          Choose a city, or share your location once. Manual choices are saved
+          in this browser. Weather uses Open-Meteo.
         </p>
         <form onSubmit={(event) => void search(event)}>
           <label htmlFor="city">City</label>

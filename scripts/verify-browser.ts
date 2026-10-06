@@ -148,6 +148,53 @@ try {
   await expect(host.locator(".readiness")).toContainText("Bridge unavailable");
   await expect(host.locator(".time")).toBeVisible();
   // Actual AppBridge and self-contained MCP HTML inside synthetic mobile chrome.
+  // Host initial result hydrates without a mount tool call or iframe weather fetch.
+  let iframeWeatherRequests = 0;
+  host.on("request", (request) => {
+    if (request.frame().parentFrame() && /open-meteo\.com/.test(request.url()))
+      iframeWeatherRequests++;
+  });
+  await host.goto(`${base}/__host?weather=1`);
+  await expect(frame.locator(".temperature")).toContainText("18");
+  const calls = () =>
+    host.evaluate(() =>
+      (
+        window as unknown as {
+          aulosWeatherCalls(): { weatherCalls: number; toolCalls: number };
+        }
+      ).aulosWeatherCalls(),
+    );
+  expect(await calls()).toEqual({ weatherCalls: 0, toolCalls: 0 });
+  expect(
+    await frame
+      .locator("main")
+      .evaluate(() => localStorage.getItem("aulos:location")),
+  ).toBeNull();
+  await frame.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(frame.locator(".temperature")).toContainText("19");
+  expect(await calls()).toEqual({ weatherCalls: 1, toolCalls: 1 });
+  await frame.getByRole("button", { name: "Check connection" }).click();
+  await expect(frame.locator(".companion")).toHaveAttribute(
+    "data-state",
+    "success",
+  );
+  await expect(frame.locator(".temperature")).toContainText("19");
+  expect(await calls()).toEqual({ weatherCalls: 1, toolCalls: 2 });
+  await frame.getByRole("button", { name: /Host City/ }).click();
+  await frame.getByLabel("City", { exact: true }).fill("Test");
+  await frame.getByRole("button", { name: "Search", exact: true }).click();
+  await frame.getByRole("button", { name: /Test City, Fixture/ }).click();
+  await expect(frame.locator(".temperature")).toContainText("21");
+  await host.reload();
+  await expect(frame.locator(".temperature")).toContainText("21");
+  await expect(frame.getByRole("button", { name: /Test City/ })).toBeVisible();
+  expect(await calls()).toEqual({ weatherCalls: 0, toolCalls: 0 });
+  await frame.getByRole("button", { name: /Test City/ }).click();
+  await frame.getByRole("button", { name: "Forget location" }).click();
+  await expect(frame.locator(".temperature")).toContainText("18");
+  await expect(frame.getByRole("button", { name: /Host City/ })).toBeVisible();
+  expect(await calls()).toEqual({ weatherCalls: 0, toolCalls: 0 });
+  expect(iframeWeatherRequests).toBe(0);
   await page.unroute("**/api.open-meteo.com/**");
   await context.route("**/api.open-meteo.com/**", (route) =>
     route.fulfill({
@@ -165,6 +212,28 @@ try {
     localStorage.setItem(
       "aulos:location",
       JSON.stringify({ name: "Test City, Fixture", latitude: 1, longitude: 2 }),
+    ),
+  );
+  await host.evaluate(() =>
+    localStorage.setItem(
+      "aulos:manualWeather",
+      JSON.stringify({
+        location: {
+          name: "Test City, Fixture",
+          latitude: 1,
+          longitude: 2,
+          source: "manual",
+        },
+        current: {
+          temperature: 18,
+          condition: "Overcast",
+          high: 22,
+          low: 14,
+          rain: 25,
+          precipitation: 0,
+        },
+        updatedAt: new Date().toISOString(),
+      }),
     ),
   );
   for (const size of [

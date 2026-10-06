@@ -12,18 +12,25 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 
 ## Tool and resource
 
-唯一 tool：`aulos.getShellStatus`，无参数、只读、无外部作用，结果：
+唯一 tool：`aulos.getShellStatus`，只读；可选参数 `location`（manual/browser）、`cityQuery`（城市搜索）、`connectionOnly`（仅检查连接）。默认读取 tool-call host metadata 并请求 Open-Meteo。结果示例（位置缺失）：
 
 ```json
-{ "name": "AULOS Shell", "version": "0.1.0", "status": "ready" }
+{
+  "name": "AULOS Shell",
+  "version": "0.1.0",
+  "status": "ready",
+  "weather": null,
+  "location": null,
+  "weatherStatus": "no-location"
+}
 ```
 
-结果表示 AULOS server 能回应，不表示模型推理状态。工具有 text 和相同的 structuredContent/output schema。
+结果表示 AULOS server 能回应，不表示模型推理状态。工具有简短 ready text 和经过 output schema 校验的 structuredContent；天气包含精简 location/current/updatedAt，城市搜索返回 cities。
 
 ```json
 {
   "ui": {
-    "resourceUri": "ui://aulos-shell/v0.1.3/home.html",
+    "resourceUri": "ui://aulos-shell/v0.1.4/home.html",
     "visibility": ["app", "model"]
   },
   "openai/ui": { "entrypoints": [{ "type": "global" }] }
@@ -32,7 +39,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 
 resource MIME 是官方 `RESOURCE_MIME_TYPE`。`openai/ui` 的 preferredDisplayMode 为 fullscreen，availableDisplayModes 为 inline/fullscreen。升级不兼容 UI 时更换 resource URI，避免 host cache 使用旧版本。
 
-MCP HTML 内嵌脚本、样式和 data PNG；约 1.75 MiB，无远程 UI URL redirect、嵌套 iframe 或相对 asset path。CSP connectDomains 仅两个 Open-Meteo API origin，resourceDomains 为空，frameDomains 无需开放。host 仍可能有额外权限／CSP 限制，需要实际验证 data 图片与天气请求。
+MCP HTML 内嵌脚本、样式和 data PNG；约 1.75 MiB，无远程 UI URL redirect、嵌套 iframe 或相对 asset path。CSP connectDomains 为空（Plugin 天气和城市搜索已移到 server），resourceDomains 为空，frameDomains 无需开放。standalone 使用独立构建、不受 MCP resource CSP 约束；仍需实机验证 host metadata 是否提供位置。
 
 ## Bridge and pet
 
@@ -41,7 +48,7 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 - connect 开始：connecting；握手完成：idle。
 - UI 发起 `callServerTool`：working；成功 validated result：success；异常或 isError：error。
 - success/error 2.4 秒后 idle；新调用取消旧 settle timer。
-- host initial result 只验证状态，没有伪造 thinking。
+- host initial result 验证状态并 hydrate weather，不重复请求；manual 设置优先使用其上次 snapshot，显式 Refresh 更新。
 - host theme/style variables/safeAreaInsets 来自公开 `getHostContext` 与 context change。
 - 顶层单独打开 MCP resource 或握手超时：bridge unavailable，仍显示时间、天气与宠物。
 
@@ -78,3 +85,5 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 - [Vercel Node runtime](https://vercel.com/docs/functions/runtimes/node-js)
 - [Vercel streaming](https://vercel.com/docs/functions/streaming-functions)
 - [Vercel limits](https://vercel.com/docs/functions/limitations)
+
+天气 metadata 与类型依据：[OpenAI reference](https://developers.openai.com/plugins/reference)、[Extensions](https://developers.openai.com/plugins/build/extensions)、[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)。截至 2026-10-07，安装的 Extensions 0.1.0 未导出 UserLocation 类型；接收 path 为 handler 第二参数 `_meta["openai/userLocation"]`，各字段均允许缺失，不用于授权。

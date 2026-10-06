@@ -36,15 +36,15 @@ Vite 构建 standalone，`__MCP_MODE__=false`。esbuild 使用同一 React entry
 
 MCP adapter 使用官方 `App.connect`、`onhostcontextchanged`、`ontoolresult`、`callServerTool`。bridge 初始化 → connecting → idle；UI 主动 tool 请求 → working → success/error → 2.4 秒后 idle。standalone 保持 idle。
 
-Host 推送 initial tool result 只验证 readiness，不伪造 working；没有订阅、探测或模拟 reasoning、token generation、conversation 全局状态。Bridge 超时 10 秒可降级，保留天气和时钟。
+Host 推送 initial tool result 验证 readiness 并 hydrate weather，不在 mount 重复 callServerTool；没有订阅、探测或模拟 reasoning、token generation、conversation 全局状态。Bridge 超时 10 秒可降级，保留时钟与已保存的手动天气。
 
 宠物 timer 在下一事件前取消，防止旧 success timer 把新 working 覆盖。adapter 和 React 清理时关闭 bridge 和 timer。动画支持 prefers-reduced-motion。
 
 ## Weather and privacy
 
-location priority：校验后的已存地点；用户明确点击 geolocation；城市搜索 fallback。初次没有地点时不调用 API。保存的是坐标与地点名称；不请求反向地理编码、不发送到 MCP。城市检索名称与天气坐标直接发送到 Open-Meteo，dialog 明确说明。
+location priority：校验后的手动地点 → host coarse hint → 用户明确点击 geolocation → 无地点。Plugin 将手动城市查询/所选坐标通过 MCP 传给 server，由 server 调 Open-Meteo；standalone 直接调用。不请求反向地理编码。只有 manual 地点与其天气可持久化；host/browser 提示仅运行时使用。
 
-天气请求有 12 秒 timeout 与取消信号；切换地点取消旧结果。选中地点后每 15 分钟刷新一次，可见页面才定时发起新请求；天气失败显示局部状态，已有预测保留为 last available。日期按浏览器 timezone，天气今日高低按地点 timezone。
+共享 Open-Meteo client 有 12 秒 timeout 与取消信号，server 整次查询预算 8 秒；切换地点忽略旧结果。天气只在初次 standalone 获取、主动更改地点或 Refresh 时请求，无 polling；天气失败显示局部状态。手动缓存显示 Last forecast，Refresh 获取当前天气。日期按浏览器 timezone，天气今日高低按地点 timezone。
 
 localStorage 禁止或损坏时回退，standalone 与 MCP sandbox 不保证共享 origin 或保存状态。主题 Auto 优先 host，次选系统。Desktop 保留原有布局。Mobile 分区与 safe area 见下文。
 
@@ -60,4 +60,12 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.1.3/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.1.4/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+
+## Weather location flow (2026-10-07)
+
+`aulos.getShellStatus` handler 从第二个参数 `_meta["openai/userLocation"]` 读取可缺失 coarse hint。当前 Extensions 0.1.0 未提供该位置类型；MCP SDK metadata 为 unknown-valued map，使用独立 Zod schema 校验 city/region/country/timezone（可选字符串）和 latitude/longitude（可选有限数值）。无坐标时搜索城市并匹配 region/country，使用舍入到两位小数的城市中心天气坐标，未添加推测的用户地址或更精确用户位置。
+
+`WeatherProvider` 共享 Open-Meteo 请求与响应校验，server 支持注入 mock fetch/provider。Plugin 的天气和城市搜索均使用原 tool 的可选 location/cityQuery 参数；connectionOnly 只做连接检查。定位为 manual → host → 用户主动 browser → null。服务端总查询预算 8 秒，缺失位置返回 weather:null，网络/解析/超时失败仍 status:ready。返回精简 WeatherSnapshot，无服务器缓存、日志、存储或 analytics。
+
+`ontoolresult` 在 connect 前注册，初次直接 hydrate。iframe localStorage 无法在初次 server call 读取：保存的 manual 地点使用其上次 manual snapshot，显式 Refresh 请求新天气；没有旧 snapshot 时显示地点但需 Refresh。host/browser 位置只保留运行时；Forget 清除 manual 地点/snapshot，回到本次 host result。天气 Refresh 不影响连接检查/桌宠职责，无自动 polling。Standalone 继续客户端天气、搜索与显式 GPS。MCP CSP connectDomains 为空，standalone 使用不同构建目标且不受该 resource CSP 约束。

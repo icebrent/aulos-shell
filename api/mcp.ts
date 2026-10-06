@@ -31,7 +31,7 @@ export default async function handler(
     );
     return;
   }
-  // No cookies, private data, side effects, sessions, or permanent streams.
+  // No cookies, persisted user data, side effects, sessions, or permanent streams.
   const server = createMcpServer();
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

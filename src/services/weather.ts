@@ -1,10 +1,11 @@
 import { z } from "zod";
-export const locationSchema = z.object({
-  name: z.string().min(1).max(200),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-});
-export type WeatherLocation = z.infer<typeof locationSchema>;
+import type {
+  Weather,
+  WeatherLocation,
+  WeatherProvider,
+} from "../shared/weather.js";
+export { locationSchema } from "../shared/weather.js";
+export type { Weather, WeatherLocation } from "../shared/weather.js";
 const forecastSchema = z.object({
   current: z.object({
     temperature_2m: z.number(),
@@ -17,14 +18,6 @@ const forecastSchema = z.object({
     precipitation_probability_max: z.array(z.number().nullable()).min(1),
   }),
 });
-export type Weather = {
-  temperature: number;
-  condition: string;
-  high: number;
-  low: number;
-  rain: number | null;
-  precipitation: number;
-};
 export function condition(code: number) {
   if (code === 0) return "Clear sky";
   if (code <= 3)
@@ -39,6 +32,7 @@ export function condition(code: number) {
 export async function getWeather(
   location: WeatherLocation,
   signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
 ): Promise<Weather> {
   const params = new URLSearchParams({
     latitude: String(location.latitude),
@@ -49,7 +43,7 @@ export async function getWeather(
     timezone: "auto",
     forecast_days: "1",
   });
-  const response = await fetch(
+  const response = await fetcher(
     `https://api.open-meteo.com/v1/forecast?${params}`,
     {
       signal: signal
@@ -63,6 +57,7 @@ export async function getWeather(
   return {
     temperature: data.current.temperature_2m,
     condition: condition(data.current.weather_code),
+    weatherCode: data.current.weather_code,
     high: data.daily.temperature_2m_max[0],
     low: data.daily.temperature_2m_min[0],
     rain: data.daily.precipitation_probability_max[0],
@@ -72,8 +67,9 @@ export async function getWeather(
 export async function searchCities(
   query: string,
   signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
 ): Promise<WeatherLocation[]> {
-  const response = await fetch(
+  const response = await fetcher(
     `https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name: query, count: "6", language: "en", format: "json" })}`,
     {
       signal: signal
@@ -93,6 +89,8 @@ export async function searchCities(
             longitude: z.number(),
             country: z.string().optional(),
             admin1: z.string().optional(),
+            country_code: z.string().optional(),
+            timezone: z.string().optional(),
           }),
         )
         .optional(),
@@ -102,6 +100,11 @@ export async function searchCities(
     name: [city.name, city.admin1, city.country].filter(Boolean).join(", "),
     latitude: city.latitude,
     longitude: city.longitude,
+    city: city.name,
+    region: city.admin1,
+    country: city.country,
+    countryCode: city.country_code,
+    timezone: city.timezone,
   }));
 }
 export function locate(): Promise<WeatherLocation> {
@@ -124,4 +127,14 @@ export function locate(): Promise<WeatherLocation> {
       { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false },
     );
   });
+}
+
+// Shared Open-Meteo implementation; the server injects its fetch boundary in tests.
+export function createWeatherProvider(
+  fetcher: typeof fetch = fetch,
+): WeatherProvider {
+  return {
+    getWeather: (location, signal) => getWeather(location, signal, fetcher),
+    searchCities: (query, signal) => searchCities(query, signal, fetcher),
+  };
 }

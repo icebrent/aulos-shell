@@ -10,8 +10,15 @@ import {
   type OpenAIUiToolMetadata,
 } from "@openai/mcp-extensions/server";
 import { html } from "../../generated/mcp-ui.js";
-import { statusSchema, TOOL_NAME, UI_URI } from "../shared/protocol.js";
-export function createMcpServer() {
+import {
+  statusSchema,
+  statusInputSchema,
+  TOOL_NAME,
+  UI_URI,
+} from "../shared/protocol.js";
+import { shellStatus } from "./weather.js";
+import type { WeatherProvider } from "../shared/weather.js";
+export function createMcpServer(provider?: WeatherProvider) {
   const server = new McpServer({
     name: "aulos-shell",
     title: "AULOS Shell",
@@ -32,10 +39,7 @@ export function createMcpServer() {
           _meta: {
             ui: {
               csp: {
-                connectDomains: [
-                  "https://api.open-meteo.com",
-                  "https://geocoding-api.open-meteo.com",
-                ],
+                connectDomains: [],
                 resourceDomains: [],
               },
               prefersBorder: false,
@@ -55,13 +59,13 @@ export function createMcpServer() {
     {
       title: "AULOS Shell",
       description:
-        "Open the quiet AULOS home screen or check its MCP connection. Returns app readiness only; no user data or ChatGPT reasoning state.",
-      inputSchema: {},
+        "Open the quiet AULOS home screen with optional weather from coarse host location or a user-selected place. Can check the MCP connection or search weather cities. No ChatGPT reasoning state.",
+      inputSchema: statusInputSchema.shape,
       outputSchema: statusSchema.shape,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
-        openWorldHint: false,
+        openWorldHint: true,
       },
       _meta: {
         ui: { resourceUri: UI_URI, visibility: ["app", "model"] },
@@ -70,14 +74,10 @@ export function createMcpServer() {
         } satisfies OpenAIUiToolMetadata,
       },
     },
-    async () => {
-      const data = statusSchema.parse({
-        name: "AULOS Shell",
-        version: "0.1.0",
-        status: "ready",
-      });
+    async (input, { _meta, signal }) => {
+      const data = await shellStatus(input, _meta, provider, signal);
       return {
-        content: [{ type: "text", text: JSON.stringify(data) }],
+        content: [{ type: "text", text: "AULOS Shell is ready." }],
         structuredContent: data,
       };
     },
