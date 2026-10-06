@@ -8,6 +8,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     timezoneId: "America/New_York",
+    colorScheme: "light",
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
@@ -37,7 +38,9 @@ try {
       },
     }),
   );
+  await page.addInitScript(() => localStorage.setItem("aulos:theme", "dark"));
   await page.goto(base);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator(".companion")).toHaveAttribute(
     "data-state",
     "idle",
@@ -48,8 +51,10 @@ try {
     path: "test-results/desktop-light.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: /Appearance:/ }).click();
-  await page.getByRole("button", { name: /Appearance:/ }).click();
+  await expect(page.getByRole("button", { name: /Appearance:/ })).toHaveCount(
+    0,
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.screenshot({
     path: "test-results/desktop-dark.png",
@@ -125,6 +130,32 @@ try {
   );
   await expect(frame.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(frame.locator("main")).toHaveCSS("--host-bottom", "24px");
+  await host.evaluate(() =>
+    (
+      window as unknown as {
+        aulosTestContext(context: object): void;
+      }
+    ).aulosTestContext({
+      styles: {
+        variables: {
+          "--color-background-primary": "#101214",
+          "--color-text-primary": "#fafafa",
+          "--color-background-secondary": "#202224",
+          "--color-text-secondary": "#bfc2c5",
+          "--color-border-primary": "#45484b",
+        },
+      },
+    }),
+  );
+  await expect(frame.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(16, 18, 20)",
+  );
+  await expect(frame.locator("main")).toHaveCSS("color", "rgb(250, 250, 250)");
+  await expect(frame.locator(".check-button")).toHaveCSS(
+    "color",
+    "rgb(191, 194, 197)",
+  );
   await host.evaluate(() =>
     (window as unknown as { aulosTestInset: () => void }).aulosTestInset(),
   );
@@ -266,7 +297,7 @@ try {
         const geometry = await frame.locator("main").evaluate((main) => {
           const boxes = [
             "header",
-            ".theme-button",
+            ".wordmark",
             ".weather",
             ".companion",
             ".mobile-information-zone",
@@ -284,11 +315,14 @@ try {
           const info = main.querySelector(".mobile-information-zone")!;
           return {
             header: boxes[0],
-            auto: boxes[1],
+            brand: boxes[1],
             weather: boxes[2],
             pet: boxes[3],
             info: boxes[4],
             orbit: boxes[5],
+            creditBottom: main
+              .querySelector(".weather-credit")!
+              .getBoundingClientRect().bottom,
             safeLine: innerHeight * 0.46,
             overflow: info.scrollHeight > info.clientHeight,
             fontSize: parseFloat(
@@ -299,8 +333,7 @@ try {
           };
         });
         expect(geometry.header.top).toBeGreaterThanOrEqual(100);
-        expect(geometry.auto.height).toBeGreaterThanOrEqual(44);
-        expect(geometry.auto.right).toBeLessThanOrEqual(size.width - 24);
+        expect(geometry.brand.top).toBeGreaterThanOrEqual(100);
         expect(geometry.weather.bottom).toBeLessThanOrEqual(geometry.safeLine);
         expect(geometry.info.bottom).toBeCloseTo(geometry.safeLine, 0);
         expect(geometry.pet.top).toBeGreaterThanOrEqual(
@@ -310,10 +343,13 @@ try {
         expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
         expect(geometry.orbit.left).toBeGreaterThanOrEqual(12);
         expect(geometry.orbit.right).toBeLessThanOrEqual(size.width - 12);
+        expect(
+          geometry.info.bottom - geometry.creditBottom,
+        ).toBeGreaterThanOrEqual(12);
         expect(geometry.overflow).toBe(false);
         expect(geometry.horizontalOverflow).toBe(false);
-        expect(geometry.fontSize).toBeGreaterThanOrEqual(72);
-        expect(geometry.fontSize).toBeLessThanOrEqual(88);
+        expect(geometry.fontSize).toBeGreaterThanOrEqual(60);
+        expect(geometry.fontSize).toBeLessThanOrEqual(72);
         await expect(frame.locator("footer")).toBeHidden();
         await expect(frame.locator(".pet-caption")).toBeHidden();
         if (inset === "full" && theme === "light") {
@@ -388,7 +424,6 @@ try {
             path: `test-results/host-${size.width}-${inset}-${theme}-${overlay ? "chat" : "ambient"}.png`,
           });
         }
-        await frame.getByRole("button", { name: /Appearance:/ }).click();
         await frame.getByRole("button", { name: /Test City/ }).click();
         const dialog = await frame.locator("dialog").boundingBox();
         expect(dialog!.y).toBeGreaterThanOrEqual(88);
@@ -398,7 +433,7 @@ try {
         await frame
           .getByRole("button", { name: "Close location settings" })
           .click();
-        // Restore Auto for host theme checks on the next iteration.
+        // Reload to verify subsequent host theme notifications independently.
         await frame
           .locator("main")
           .evaluate(() => localStorage.removeItem("aulos:theme"));
@@ -434,7 +469,11 @@ try {
     Storage.prototype.setItem = function() { throw new Error('Storage blocked'); };`);
   await restrictedPage.goto(base);
   await expect(restrictedPage.locator(".time")).toBeVisible();
-  await restrictedPage.getByRole("button", { name: /Appearance:/ }).click();
+  await restrictedPage.emulateMedia({ colorScheme: "dark" });
+  await expect(restrictedPage.locator("html")).toHaveAttribute(
+    "data-theme",
+    "dark",
+  );
   await expect(
     restrictedPage.getByRole("button", { name: "Set location" }),
   ).toBeVisible();

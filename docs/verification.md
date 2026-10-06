@@ -88,3 +88,9 @@ Edge AppBridge smoke 验证 initial result 直接显示 18°C，mount tool calls
 增加独立AmbientPet视觉层：idle时15～35秒随机播放greet/think/happy约2400ms，避免连续重复；真实连接事件优先，随机动作不修改bridge状态或caption。后台与减少动态效果暂停，恢复重新计时，卸载清理timer/订阅。Mobile圆环width=72%、left=12%，桌宠位置/大小与Desktop圆环不变。UI URI更新为v0.1.5。
 
 13项单元测试、typecheck、lint、build、serverless验证通过。browser smoke覆盖三个指定Mobile尺寸的明暗主题、host insets与最大浮层、旋转后圆环距屏幕两侧至少12px；新增可控时钟检查随机动作/不重复/回idle、减少动态效果暂停，以及visibilitychange暂停与恢复。Desktop1440×900在暂停随机动作的减少动态效果模式下与原始CSS截图逐像素相同。浏览器无pageerror，embedded HTML已重新生成。测试用独立dev/HMR端口避免与已有服务冲突，不改变生产配置。
+
+## 自动主题与 Mobile 信息区调整
+
+移除手动主题切换和偏好读取，MCP 使用公开 host 颜色变量，缺失时按 host theme 回退；standalone 跟随系统。Mobile 时间调整为 `clamp(60px, 16vw, 72px)`，信息区保留12px底部留白与滚动兜底。浏览器验证旧主题偏好不覆盖自动模式、host token更新及三个手机尺寸下天气credit的底部空间。UI resource 更新为v0.1.6，仍需真实iOS复查滚动回弹和宿主颜色。
+
+本轮 typecheck、lint、13项测试、build、serverless、MCP协议及browser smoke全部通过。Mobile覆盖390×844、393×852、430×932与light/dark；正常天气无需信息区内部滚动，credit底部留白至少12px。Desktop1440×1000保留原有布局，移除主题按钮。测试服务使用独立dev/HMR端口，浏览器无pageerror；embedded HTML已重新生成。

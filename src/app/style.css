@@ -11,23 +11,37 @@
   background: var(--paper);
   font-synthesis: none;
   font-weight: 400;
-  --paper: #f2f0e9;
-  --ink: #343a34;
-  --muted: #737970;
-  --line: #d8dcd0;
-  --accent: #647558;
-  --panel: #f8f7f2;
-  --orbit: #c7cebc;
+  --app-paper: #f2f0e9;
+  --paper: var(--app-paper);
+  --app-ink: #343a34;
+  --ink: var(--app-ink);
+  --app-muted: #737970;
+  --muted: var(--app-muted);
+  --app-line: #d8dcd0;
+  --line: var(--app-line);
+  --app-accent: #647558;
+  --accent: var(--app-accent);
+  --app-panel: #f8f7f2;
+  --panel: var(--app-panel);
+  --app-orbit: #c7cebc;
+  --orbit: var(--app-orbit);
   --shade: #343a3417;
 }
 :root[data-theme="dark"] {
-  --paper: #1c2421;
-  --ink: #e3e7de;
-  --muted: #a2ada0;
-  --line: #38433b;
-  --accent: #aabd96;
-  --panel: #26302a;
-  --orbit: #43503f;
+  --app-paper: #1c2421;
+  --paper: var(--app-paper);
+  --app-ink: #e3e7de;
+  --ink: var(--app-ink);
+  --app-muted: #a2ada0;
+  --muted: var(--app-muted);
+  --app-line: #38433b;
+  --line: var(--app-line);
+  --app-accent: #aabd96;
+  --accent: var(--app-accent);
+  --app-panel: #26302a;
+  --panel: var(--app-panel);
+  --app-orbit: #43503f;
+  --orbit: var(--app-orbit);
   --shade: #0007;
 }
 * {
@@ -73,11 +87,22 @@ button {
   overflow: hidden;
 }
 .shell.mcp {
+  /* Public MCP host tokens follow host theme notifications; palette is fallback. */
+  --paper: var(--color-background-primary, var(--app-paper));
+  --ink: var(--color-text-primary, var(--app-ink));
+  --muted: var(--color-text-secondary, var(--app-muted));
+  --line: var(--color-border-primary, var(--app-line));
+  --accent: var(--color-text-secondary, var(--app-accent));
+  --panel: var(--color-background-secondary, var(--app-panel));
+  --orbit: var(--color-border-secondary, var(--app-orbit));
+  background: var(--paper);
+  color: var(--ink);
   padding-bottom: calc(
     112px + max(env(safe-area-inset-bottom), var(--host-bottom, 0px))
   );
 }
 header {
+  min-height: 40px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -92,20 +117,6 @@ header {
 .wordmark-dot {
   color: var(--accent);
   letter-spacing: 0;
-}
-.theme-button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  padding: 9px 15px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.theme-button > span:first-child {
-  font-size: 17px;
 }
 .scene {
   position: relative;
@@ -599,10 +610,6 @@ footer {
 .mobile .wordmark {
   font-size: 18px;
 }
-.mobile .theme-button {
-  min-height: 44px;
-  min-width: 76px;
-}
 .mobile .mobile-bridge {
   display: block;
   width: 7px;
@@ -633,7 +640,8 @@ footer {
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  padding-bottom: 0;
+  padding-bottom: 12px;
+  overscroll-behavior-y: contain;
 }
 .mobile .clock {
   padding-top: 10px;
@@ -646,7 +654,7 @@ footer {
   padding: 0;
 }
 .mobile .time {
-  font-size: clamp(72px, 19vw, 88px);
+  font-size: clamp(60px, 16vw, 72px);
 }
 .mobile .clock-note,
 .mobile .desktop-copy {

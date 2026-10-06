@@ -1,4 +1,4 @@
-/* Host style variables are applied in the adapter; the shell keeps its own quiet palette. */
+/* Host style variables are applied in the adapter; MCP surfaces use those tokens with the standalone palette as fallback. */
 html,
 body,
 #root {

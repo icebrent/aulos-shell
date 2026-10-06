@@ -46,7 +46,7 @@ location priority：校验后的手动地点 → host coarse hint → 用户明�
 
 共享 Open-Meteo client 有 12 秒 timeout 与取消信号，server 整次查询预算 8 秒；切换地点忽略旧结果。天气只在初次 standalone 获取、主动更改地点或 Refresh 时请求，无 polling；天气失败显示局部状态。手动缓存显示 Last forecast，Refresh 获取当前天气。日期按浏览器 timezone，天气今日高低按地点 timezone。
 
-localStorage 禁止或损坏时回退，standalone 与 MCP sandbox 不保证共享 origin 或保存状态。主题 Auto 优先 host，次选系统。Desktop 保留原有布局。Mobile 分区与 safe area 见下文。
+localStorage 禁止或损坏时回退，standalone 与 MCP sandbox 不保证共享 origin 或保存状态。主题自动跟随 host，次选系统；MCP surface 使用公开 host 颜色变量，缺失时回退自身主题配色。旧手动主题偏好不再读取。Desktop 保留原有布局。Mobile 分区与 safe area 见下文。
 
 ## Mobile host-safe layout
 
@@ -60,7 +60,7 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.1.5/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.1.6/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 

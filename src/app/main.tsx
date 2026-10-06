@@ -5,9 +5,7 @@ import { Weather } from "../components/Weather/Weather";
 import { Pet } from "../components/Pet/Pet";
 import { host } from "../host";
 import { mobileLayout, MOBILE_APP_SPACING } from "../host/mobileLayout";
-import { readSetting, writeSetting } from "../services/storage";
 import "./style.css";
-type Theme = "auto" | "light" | "dark";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
@@ -21,10 +19,6 @@ function Shell() {
     host.pet.subscribe,
     host.pet.getSnapshot,
   );
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = readSetting("theme");
-    return saved === "light" || saved === "dark" ? saved : "auto";
-  });
   const [systemDark, setSystemDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -38,20 +32,11 @@ function Shell() {
     query.addEventListener("change", change);
     return () => query.removeEventListener("change", change);
   }, []);
-  const resolved =
-    theme === "auto"
-      ? (context.theme ?? (systemDark ? "dark" : "light"))
-      : theme;
+  const resolved = context.theme ?? (systemDark ? "dark" : "light");
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved;
   }, [resolved]);
-  function cycleTheme() {
-    const next: Theme =
-      theme === "auto" ? "light" : theme === "light" ? "dark" : "auto";
-    setTheme(next);
-    writeSetting("theme", next);
-  }
   return (
     <main
       className={`shell ${host.mode} ${layout.compact ? "mobile" : ""}`}
@@ -85,16 +70,6 @@ function Shell() {
             />
           )}
         </div>
-        <button
-          className="theme-button"
-          onClick={cycleTheme}
-          aria-label={`Appearance: ${theme}. Change appearance.`}
-        >
-          <span aria-hidden="true">{resolved === "dark" ? "◐" : "◑"}</span>
-          <span>
-            {theme === "auto" ? "Auto" : theme === "dark" ? "Dark" : "Light"}
-          </span>
-        </button>
       </header>
       <div className="scene">
         <div className="mobile-information-zone">
