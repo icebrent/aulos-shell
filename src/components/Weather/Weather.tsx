@@ -286,16 +286,37 @@ export function Weather() {
           </p>
         </>
       )}
-      <button
-        className="text-button location-button"
-        onClick={() => {
-          setSearching(false);
-          setSearchError("");
-          setEditing(true);
-        }}
-      >
-        {location?.name ?? "Set location"} <span aria-hidden="true">↗</span>
-      </button>
+      <div className="weather-actions">
+        <button
+          className="text-button location-button"
+          aria-label={location?.name ?? "Set location"}
+          title={location?.name ?? "Set location"}
+          onClick={() => {
+            setSearching(false);
+            setSearchError("");
+            setEditing(true);
+          }}
+        >
+          <span className="location-name">
+            {location?.name ?? "Set location"}
+          </span>{" "}
+          <span className="location-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </button>
+        <button
+          className="text-button refresh-button"
+          aria-label="Refresh"
+          title="Refresh weather"
+          disabled={loading || (host.mode === "mcp" && !context.ready)}
+          onClick={() => void refresh()}
+        >
+          <span className="desktop-copy">Refresh</span>
+          <span className="mobile-copy" aria-hidden="true">
+            ↻
+          </span>
+        </button>
+      </div>
       {error && (
         <p className="weather-error" role="status">
           {weather ? "Last available forecast · " : ""}
@@ -305,13 +326,7 @@ export function Weather() {
           </button>
         </p>
       )}
-      <button
-        className="text-button"
-        disabled={loading || (host.mode === "mcp" && !context.ready)}
-        onClick={() => void refresh()}
-      >
-        Refresh
-      </button>
+
       {weather && (
         <a
           className="weather-credit"
@@ -348,10 +363,6 @@ export function Weather() {
             ×
           </button>
         </div>
-        <p>
-          Choose a city, or share your location once. Manual choices are saved
-          in this browser. Weather uses Open-Meteo.
-        </p>
         <form onSubmit={(event) => void search(event)}>
           <label htmlFor="city">City</label>
           <div className="search-row">

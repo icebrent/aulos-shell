@@ -94,3 +94,7 @@ Edge AppBridge smoke 验证 initial result 直接显示 18°C，mount tool calls
 移除手动主题切换和偏好读取，MCP 使用公开 host 颜色变量，缺失时按 host theme 回退；standalone 跟随系统。Mobile 时间调整为 `clamp(60px, 16vw, 72px)`，信息区保留12px底部留白与滚动兜底。浏览器验证旧主题偏好不覆盖自动模式、host token更新及三个手机尺寸下天气credit的底部空间。UI resource 更新为v0.1.6，仍需真实iOS复查滚动回弹和宿主颜色。
 
 本轮 typecheck、lint、13项测试、build、serverless、MCP协议及browser smoke全部通过。Mobile覆盖390×844、393×852、430×932与light/dark；正常天气无需信息区内部滚动，credit底部留白至少12px。Desktop1440×1000保留原有布局，移除主题按钮。测试服务使用独立dev/HMR端口，浏览器无pageerror；embedded HTML已重新生成。
+
+## Mobile weather controls (v0.1.7)
+
+Mobile 地点与刷新按钮使用限宽单行区域，长地点ellipsis，刷新图标保留44×44px点击范围；Desktop继续完整地点与Refresh文字。地点弹窗保留Your weather, somewhere.标题，删除Choose a city说明段落。13项测试、typecheck、lint、build、serverless、MCP协议与browser smoke通过；三个手机尺寸的长地点操作区未进入右侧桌宠区域，初始弹窗无内部纵向滚动。搜索结果/错误及键盘状态仍允许滚动兜底，真实iOS需实机复查。embedded HTML已重新生成。

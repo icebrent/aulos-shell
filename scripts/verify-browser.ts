@@ -242,7 +242,11 @@ try {
   await host.evaluate(() =>
     localStorage.setItem(
       "aulos:location",
-      JSON.stringify({ name: "Test City, Fixture", latitude: 1, longitude: 2 }),
+      JSON.stringify({
+        name: "Test City, Fixture, A very long administrative region, Japan",
+        latitude: 1,
+        longitude: 2,
+      }),
     ),
   );
   await host.evaluate(() =>
@@ -250,7 +254,7 @@ try {
       "aulos:manualWeather",
       JSON.stringify({
         location: {
-          name: "Test City, Fixture",
+          name: "Test City, Fixture, A very long administrative region, Japan",
           latitude: 1,
           longitude: 2,
           source: "manual",
@@ -350,6 +354,29 @@ try {
         expect(geometry.horizontalOverflow).toBe(false);
         expect(geometry.fontSize).toBeGreaterThanOrEqual(60);
         expect(geometry.fontSize).toBeLessThanOrEqual(72);
+        const actions = await frame
+          .locator(".weather-actions")
+          .evaluate((row) => {
+            const label = row.querySelector(".location-name")!;
+            const refresh = row
+              .querySelector(".refresh-button")!
+              .getBoundingClientRect();
+            const box = row.getBoundingClientRect();
+            return {
+              right: box.right,
+              height: box.height,
+              ellipsis: getComputedStyle(label).textOverflow,
+              truncated: label.scrollWidth > label.clientWidth,
+              refreshWidth: refresh.width,
+              refreshHeight: refresh.height,
+            };
+          });
+        expect(actions.right).toBeLessThanOrEqual(size.width * 0.5 - 12);
+        expect(actions.height).toBe(44);
+        expect(actions.ellipsis).toBe("ellipsis");
+        expect(actions.truncated).toBe(true);
+        expect(actions.refreshWidth).toBe(44);
+        expect(actions.refreshHeight).toBe(44);
         await expect(frame.locator("footer")).toBeHidden();
         await expect(frame.locator(".pet-caption")).toBeHidden();
         if (inset === "full" && theme === "light") {
@@ -425,6 +452,19 @@ try {
           });
         }
         await frame.getByRole("button", { name: /Test City/ }).click();
+        await expect(
+          frame.getByRole("heading", { name: "Your weather, somewhere." }),
+        ).toBeVisible();
+        await expect(frame.locator("dialog")).not.toContainText(
+          "Choose a city, or share",
+        );
+        expect(
+          await frame
+            .locator("dialog")
+            .evaluate(
+              (element) => element.scrollHeight <= element.clientHeight,
+            ),
+        ).toBe(true);
         const dialog = await frame.locator("dialog").boundingBox();
         expect(dialog!.y).toBeGreaterThanOrEqual(88);
         expect(dialog!.y + dialog!.height).toBeLessThanOrEqual(

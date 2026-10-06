@@ -211,7 +211,7 @@ header {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.location-button span,
+.location-button .location-arrow,
 .check-button span {
   margin-left: 7px;
   color: var(--accent);
@@ -567,6 +567,7 @@ footer {
 
 /* Desktop wrappers preserve the original containing blocks and geometry. */
 .brand,
+.weather-actions,
 .mobile-information-zone,
 .mobile-ambient-zone {
   display: contents;
@@ -713,10 +714,37 @@ footer {
   margin: 3px 0;
   font-size: 12px;
 }
+.mobile .weather-actions {
+  /* Keep controls left of the pet's face without consuming another row. */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, calc(50vw - 36px));
+}
 .mobile .location-button {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
   min-height: 44px;
   padding: 5px 0;
   line-height: 1.3;
+}
+.mobile .location-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile .location-arrow {
+  display: none;
+}
+.mobile .refresh-button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 22px;
 }
 .mobile .weather-credit {
   margin-top: 0;
