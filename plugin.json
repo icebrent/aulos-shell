@@ -13,7 +13,9 @@
         "category": "Lifestyle",
         "capabilities": ["Interactive", "Read"],
         "composerIcon": "./public/icon.svg",
-        "logo": "./public/icon.svg"
+        "composerIconDark": "./public/icon-dark.svg",
+        "logo": "./public/icon.svg",
+        "logoDark": "./public/icon-dark.svg"
       }
     }
   }

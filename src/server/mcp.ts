@@ -1,4 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 import {
   registerAppResource,
   registerAppTool,
@@ -10,6 +12,7 @@ import {
   type OpenAIUiToolMetadata,
 } from "@openai/mcp-extensions/server";
 import { html } from "../../generated/mcp-ui.js";
+import { icons } from "../../generated/icons.js";
 import {
   statusSchema,
   statusInputSchema,
@@ -23,13 +26,14 @@ export function createMcpServer(provider?: WeatherProvider) {
     name: "aulos-shell",
     title: "AULOS Shell",
     version: "0.1.0",
+    icons,
   });
   new OpenAIExtensions(server);
   registerAppResource(
     server,
     "aulos-shell-home",
     UI_URI,
-    { title: "AULOS Shell" },
+    { title: "AULOS Shell", icons },
     async () => ({
       contents: [
         {
@@ -53,7 +57,7 @@ export function createMcpServer(provider?: WeatherProvider) {
       ],
     }),
   );
-  registerAppTool(
+  const tool = registerAppTool(
     server,
     TOOL_NAME,
     {
@@ -82,5 +86,24 @@ export function createMcpServer(provider?: WeatherProvider) {
       };
     },
   );
+  // SDK 1.32.1's high-level registration omits tool icons from discovery.
+  // Use the public protocol handler and the registered tool's normalized metadata.
+  server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+    tools: tool.enabled
+      ? [
+          {
+            name: TOOL_NAME,
+            title: tool.title,
+            description: tool.description,
+            inputSchema: z.toJSONSchema(statusInputSchema),
+            outputSchema: z.toJSONSchema(statusSchema),
+            annotations: tool.annotations,
+            execution: tool.execution,
+            _meta: tool._meta,
+            icons,
+          },
+        ]
+      : [],
+  }));
   return server;
 }
