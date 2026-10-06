@@ -3,7 +3,7 @@
   "mcpServers": {
     "aulos-shell": {
       "type": "streamable-http",
-      "url": "https://YOUR-VERCEL-DOMAIN/api/mcp"
+      "url": "https://aulos-shell.vercel.app/api/mcp"
     }
   }
 }

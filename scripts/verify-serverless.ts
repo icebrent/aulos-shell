@@ -1,20 +1,34 @@
-import { build } from "esbuild";
+import ts from "typescript";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-await build({
-  entryPoints: ["api/mcp.ts"],
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  target: "node22",
-  outfile: "generated/serverless.mjs",
-  banner: {
-    js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
-  },
+// Preserve module boundaries like Vercel's TypeScript output. A bundled-only
+// check hides extensionless ESM imports that fail in deployed Node functions.
+const program = ts.createProgram(["api/mcp.ts"], {
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.NodeNext,
+  moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  rootDir: resolve("."),
+  outDir: resolve("generated/serverless"),
+  strict: true,
+  skipLibCheck: true,
+  noEmitOnError: true,
+  types: ["node"],
 });
+const diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) {
+  throw new Error(
+    ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCanonicalFileName: (file) => file,
+      getCurrentDirectory: () => process.cwd(),
+      getNewLine: () => "\n",
+    }),
+  );
+}
+if (program.emit().emitSkipped)
+  throw new Error("Serverless TypeScript emit failed");
 const { default: handler } = await import(
-  pathToFileURL(resolve("generated/serverless.mjs")).href
+  pathToFileURL(resolve("generated/serverless/api/mcp.js")).href
 );
 const server = createServer(async (req, res) => {
   // Vercel supplies req.body; emulate that path rather than a raw Node stream.
@@ -40,7 +54,7 @@ process.env.MCP_URL = `http://127.0.0.1:${address.port}/api/mcp`;
 try {
   await import("./verify-mcp");
   console.log(
-    "Serverless emulation passed: bundled API, parsed body, fresh transport per request, no runtime asset files.",
+    "Serverless emulation passed: unbundled Node ESM, explicit .js imports, parsed body, fresh transport per request, no runtime asset files.",
   );
 } finally {
   await new Promise<void>((resolve) => server.close(() => resolve()));

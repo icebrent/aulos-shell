@@ -28,6 +28,8 @@ Vite 构建 standalone，`__MCP_MODE__=false`。esbuild 使用同一 React entry
 
 `generated/mcp-ui.ts` 被 API handler 静态 import，Vercel bundle 可追踪，没有运行时依赖 `dist`、本机绝对路径或文件系统读取。`pnpm build`、`pnpm dev` 和 `pnpm typecheck` 都会生成该 module，初次安装后无需额外手工生成。
 
+服务端相对 import 明确使用 `.js`，由 TypeScript 对应解析 `.ts` 源码，并在部署编译后保留正确 Node ESM 路径。`verify:serverless` 用 NodeNext 编译并加载多文件输出，避免 bundler 掩盖线上模块解析错误。
+
 模式由构建入口明确指定，而不是看到任意 iframe 就猜测 host，也不依赖 `window.openai`。HostAdapter 提供 snapshot/subscription、connect、checkStatus 与统一 PetController。
 
 ## Observable lifecycle

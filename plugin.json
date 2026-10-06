@@ -3,6 +3,7 @@
   "name": "aulos-shell",
   "version": "0.1.0",
   "description": "A quiet personal AI home screen with local time, weather, and a companion.",
+  "homepage": "https://aulos-shell.vercel.app/",
   "extensions": {
     "com.openai": {
       "interface": {

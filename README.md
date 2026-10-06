@@ -47,15 +47,17 @@ pnpm verify:browser
 
 在 Vercel 手动 import GitHub repo，Framework 选择 Vite，Node 24.x，使用仓库的 `vercel.json` 与 lockfile。构建输出 `dist` 和 Node function `/api/mcp`。无需 secrets 或其它服务。
 
-最终 MCP URL 为 `https://<你的实际域名>/api/mcp`。`aulos-shell.vercel.app` 仅是希望使用的域名，并未注册或验证。`mcp.json` 中的 `YOUR-VERCEL-DOMAIN` 必须在实际部署后手动替换；它是 Plugin 配置模板，不影响 standalone build。
+实际发布地址：[aulos-shell.vercel.app](https://aulos-shell.vercel.app/)。MCP URL 为 `https://aulos-shell.vercel.app/api/mcp`，`mcp.json` 已配置该地址，`plugin.json` 已记录 homepage。
+
+2026-10-06 远程检查：首页与桌宠资源 HTTP 200，桌面／手机浏览器 smoke 通过。MCP 初始化返回 HTTP 500；Vercel 日志确认服务端 ESM import 缺少扩展名。本地已修正为明确的 `.js` 路径并增加多文件 Node ESM 验证，**修复尚待重新发布后远程复验**。
 
 详细步骤见 [部署说明](docs/deployment.md)、[MCP 集成](docs/mcp-integration.md)、[架构](docs/architecture.md) 和 [桌宠迁移](docs/pet-migration.md)。
 
 ## 验证范围与限制
 
-本地 typecheck、lint、单元测试、build、真实 SDK HTTP 协议、打包 handler 的 serverless 模拟与浏览器 smoke 均有可重复脚本。实际验证记录见 [verification](docs/verification.md)。
+本地 typecheck、lint、单元测试、build、真实 SDK HTTP 协议、多文件 Node ESM serverless 模拟与浏览器 smoke 均有可重复脚本。实际验证记录见 [verification](docs/verification.md)。
 
-**尚未验证**：Vercel 远程部署、ChatGPT Web / Mobile、真实 Plugin 安装、global sidebar 呈现及原生 composer 的实际遮挡。当前没有关联 Vercel project，所以不运行会要求关联的 `vercel dev`；serverless 模拟不能替代部署验证。
+**尚未验证**：修复后远程 MCP、ChatGPT Web / Mobile、真实 Plugin 安装、global sidebar 呈现及原生 composer 的实际遮挡。Vercel 已由用户手动发布；本地未关联 Vercel project，未运行 `vercel dev`。serverless 模拟不能替代远程复验。
 
 天气受网络、宿主 CSP 与 Open-Meteo 免费非商业 API 限额影响。iframe geolocation 和持久存储由宿主决定。MCP 的底部空间是保守预留并使用官方 safeAreaInsets，不知道宿主未公开的 composer 高度。
 

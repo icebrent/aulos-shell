@@ -9,8 +9,8 @@ import {
   type OpenAIUiResourceMetadata,
   type OpenAIUiToolMetadata,
 } from "@openai/mcp-extensions/server";
-import { html } from "../../generated/mcp-ui";
-import { statusSchema, TOOL_NAME, UI_URI } from "../shared/protocol";
+import { html } from "../../generated/mcp-ui.js";
+import { statusSchema, TOOL_NAME, UI_URI } from "../shared/protocol.js";
 export function createMcpServer() {
   const server = new McpServer({
     name: "aulos-shell",
