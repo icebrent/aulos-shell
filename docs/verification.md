@@ -66,3 +66,9 @@ Web 远程已验证项仅限上述范围；本地 MCP 通过不代表远程 MCP 
 依据用户iOS截图，最大聊天浮层约从47%屏幕高度开始。Mobile桌宠上移96px，允许装饰性头部进入安全线上方；信息区在更高图层，ambient不拦截点击。safe line仍为46dvh，Desktop不变。synthetic overlay起点调整至47dvh，三种指定Mobile尺寸的light/dark、完整/部分/缺失inset及浮层开关smoke通过；截图可见眼睛与上半张脸。真实iOS呈现仍需部署后复查。
 
 build、typecheck、lint、6项单元测试、serverless验证通过；Desktop1440×900的standalone/MCP light/dark截图仍与原始CSS逐像素相同。内嵌MCP HTML已重新生成。UI资源版本更新为v0.1.2，app/tool版本不变。
+
+## Pet motion clearance adjustment (2026-10-07)
+
+在上一版基础上再上移36px并右移48px；集中定义的Mobile偏移为lift=132px、shift=48px，Desktop不变。UI resource更新至v0.1.3。按用户最大浮层位置继续使用47dvh synthetic overlay。
+
+三个指定尺寸的browser smoke通过。额外逐一检查idle/greet/think/happy图像及idle/connecting/working/success/error动画的0%、25%、50%、75%、100%阶段；基于原始637×393图像中面部x=260..430、下巴y<=216的保守测试边界，面部距离47dvh浮层至少10px，位于画面右半边，与天气图标保持至少12px水平间距。测试边界仅用于synthetic fixture，不读取宿主overlay API。build、typecheck、lint、6项单元测试、serverless验证通过；Desktop1440×900的standalone/MCP light/dark截图仍与原始CSS逐像素相同。实机效果需部署后复核。

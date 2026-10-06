@@ -233,9 +233,9 @@ try {
         expect(geometry.weather.bottom).toBeLessThanOrEqual(geometry.safeLine);
         expect(geometry.info.bottom).toBeCloseTo(geometry.safeLine, 0);
         expect(geometry.pet.top).toBeGreaterThanOrEqual(
-          geometry.safeLine - 96 - 0.1,
+          geometry.safeLine - 132 - 0.1,
         );
-        expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 95);
+        expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 131);
         expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
         expect(geometry.overflow).toBe(false);
         expect(geometry.horizontalOverflow).toBe(false);
@@ -243,6 +243,64 @@ try {
         expect(geometry.fontSize).toBeLessThanOrEqual(88);
         await expect(frame.locator("footer")).toBeHidden();
         await expect(frame.locator(".pet-caption")).toBeHidden();
+        if (inset === "full" && theme === "light") {
+          const original = await frame.locator(".pet").getAttribute("src");
+          // Test-only atlas bounds: all four reviewed 637x393 poses have their
+          // face inside x=260..430, with the chin above y=216 (~55% height).
+          for (const [state, pose] of [
+            ["idle", "idle"],
+            ["connecting", "greet"],
+            ["working", "think"],
+            ["success", "happy"],
+            ["error", "think"],
+          ]) {
+            await frame.locator(".pet").evaluate(
+              async (element, value) => {
+                element
+                  .closest(".companion")!
+                  .setAttribute("data-state", value.state);
+                const pet = element as HTMLImageElement;
+                pet.src = `/pet/${value.pose}.png`;
+                await pet.decode();
+                getComputedStyle(pet).getPropertyValue("animation-name");
+                pet.getAnimations().forEach((animation) => animation.pause());
+              },
+              { state, pose },
+            );
+            for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
+              const face = await frame
+                .locator(".pet")
+                .evaluate((pet, progress) => {
+                  pet.getAnimations().forEach((animation) => {
+                    animation.currentTime =
+                      Number(animation.effect!.getTiming().duration) * progress;
+                  });
+                  const box = pet.getBoundingClientRect();
+                  const symbol = document
+                    .querySelector(".weather-symbol")!
+                    .getBoundingClientRect();
+                  return {
+                    bottom: box.top + box.height * 0.55,
+                    left: box.left + box.width * (260 / 637),
+                    right: box.left + box.width * (430 / 637),
+                    symbolLeft: symbol.left,
+                  };
+                }, phase);
+              expect(size.height * 0.47 - face.bottom).toBeGreaterThanOrEqual(
+                10,
+              );
+              expect(face.left).toBeGreaterThan(size.width * 0.5);
+              expect(face.right).toBeLessThan(face.symbolLeft - 12);
+            }
+          }
+          await frame.locator(".pet").evaluate(async (element, src) => {
+            element.closest(".companion")!.setAttribute("data-state", "idle");
+            const pet = element as HTMLImageElement;
+            pet.src = src!;
+            await pet.decode();
+            pet.getAnimations().forEach((animation) => animation.play());
+          }, original);
+        }
         for (const overlay of [false, true]) {
           await host.evaluate(
             (visible) =>

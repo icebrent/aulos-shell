@@ -566,7 +566,8 @@ footer {
    Header + stable information occupy the first row; only scenery is below it. */
 .shell.mobile {
   --conversation-safe-line: 46dvh;
-  --mobile-pet-lift: 96px;
+  --mobile-pet-lift: 132px;
+  --mobile-pet-shift: 48px;
   --mobile-top-inset: calc(
     max(env(safe-area-inset-top), var(--mobile-top-reserve)) +
       var(--mobile-app-spacing)
@@ -732,7 +733,10 @@ footer {
   margin: 0;
   flex-shrink: 0;
   /* Decorative headroom above the stage keeps the face visible under chat. */
-  transform: translateY(calc(-1 * var(--mobile-pet-lift)));
+  transform: translate(
+    var(--mobile-pet-shift),
+    calc(-1 * var(--mobile-pet-lift))
+  );
 }
 .mobile .pet-caption,
 .mobile .scene-label,
