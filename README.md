@@ -27,6 +27,7 @@ pnpm dev
 - Plugin 天气与城市搜索通过现有 `aulos.getShellStatus` 在 server 访问 Open-Meteo；standalone 保留客户端访问，两者共享 WeatherProvider 实现。返回精简 snapshot（摄氏度、条件、今日最高／最低、降雨概率、当前降水和 updatedAt），失败不影响时间、桌宠或 bridge。
 - Plugin mount 直接 hydrate initial tool result，不补发请求或 polling。服务器看不到 iframe 的 localStorage，因此已保存手动地点首次显示其上次 snapshot；没有 snapshot 的旧设置需点击天气 **Refresh** 获取。天气 Refresh 重新读取本次 host metadata；**Check connection** 仅检查连接。host hint 不写服务器日志、数据库、analytics 或永久缓存。
 - **Auto** 外观跟随 MCP host theme，standalone 跟随系统；也可选择 Light / Dark。
+- 空闲桌宠每隔随机 15～35 秒切换打招呼／思考／开心姿态，持续约 2.4 秒，避免连续重复。真实连接事件优先；随机动作不改变 bridge 状态或状态文字。页面后台及系统减少动态效果时暂停。Mobile 脚下圆环缩为72%宽并略向左收拢，保持在屏幕内。
 - Desktop MCP 中点击 **Check connection**，真实执行 `aulos.getShellStatus`，桌宠依次显示 working → success → idle；失败显示 error → idle。
 
 ## 检查
@@ -62,7 +63,7 @@ pnpm verify:browser
 
 Mobile 将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。Auto 按钮至少 44px 高。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.1.4/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
+UI resource 已更新为 `ui://aulos-shell/v0.1.5/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 

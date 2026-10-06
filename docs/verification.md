@@ -82,3 +82,9 @@ build、typecheck、lint、6项单元测试、serverless验证通过；Desktop14
 Edge AppBridge smoke 验证 initial result 直接显示 18°C，mount tool calls=0；Refresh 后19°C且只增加一次请求；Check connection 不增加天气请求；manual 选择、重新打开使用其上次 snapshot、Forget 回到 host。Plugin iframe 对 Open-Meteo 请求数=0。原有 standalone、受限存储、Desktop、三种 Mobile 尺寸、light/dark、inset/overlay、stable-zone 与 pageerror 检查通过。使用独立本地 HTTP/HMR 端口避开用户已有 dev server，未修改项目端口配置。
 
 测试天气全部为 synthetic fixtures；未声称已实测本次真实 ChatGPT iOS host metadata。Git-based Vercel 部署完成后需在 Plugin 中 Refresh 并重开 AULOS，再复查 Mobile 自动天气。host 没有位置 hint 时仍需 Set location。
+
+## Ambient moods and mobile orbit (2026-10-07)
+
+增加独立AmbientPet视觉层：idle时15～35秒随机播放greet/think/happy约2400ms，避免连续重复；真实连接事件优先，随机动作不修改bridge状态或caption。后台与减少动态效果暂停，恢复重新计时，卸载清理timer/订阅。Mobile圆环width=72%、left=12%，桌宠位置/大小与Desktop圆环不变。UI URI更新为v0.1.5。
+
+13项单元测试、typecheck、lint、build、serverless验证通过。browser smoke覆盖三个指定Mobile尺寸的明暗主题、host insets与最大浮层、旋转后圆环距屏幕两侧至少12px；新增可控时钟检查随机动作/不重复/回idle、减少动态效果暂停，以及visibilitychange暂停与恢复。Desktop1440×900在暂停随机动作的减少动态效果模式下与原始CSS截图逐像素相同。浏览器无pageerror，embedded HTML已重新生成。测试用独立dev/HMR端口避免与已有服务冲突，不改变生产配置。

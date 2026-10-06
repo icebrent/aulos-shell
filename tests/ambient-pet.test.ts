@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { AmbientPet } from "../src/pet/ambient";
+import { PetController } from "../src/pet/controller";
+
+test("ambient moods never change real status and real work cancels random settlement", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const source = new PetController();
+  const ambient = new AmbientPet(source, () => 0);
+  ambient.start();
+  ambient.setEnabled(true);
+  t.mock.timers.tick(15000);
+  assert.equal(ambient.getSnapshot(), "greet");
+  assert.equal(source.getSnapshot(), "idle");
+  source.dispatch("start");
+  assert.equal(ambient.getSnapshot(), null);
+  t.mock.timers.tick(40000);
+  assert.equal(source.getSnapshot(), "working");
+  assert.equal(ambient.getSnapshot(), null);
+  source.dispatch("succeed");
+  t.mock.timers.tick(2400);
+  assert.equal(source.getSnapshot(), "idle");
+  t.mock.timers.tick(15000);
+  assert.equal(ambient.getSnapshot(), "think");
+  ambient.dispose();
+  source.dispose();
+});
+
+test("ambient pauses immediately, resumes with a new wait, and cleans up timers", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const source = new PetController();
+  const ambient = new AmbientPet(source, () => 0);
+  ambient.start();
+  ambient.setEnabled(true);
+  t.mock.timers.tick(15000);
+  ambient.setEnabled(false);
+  assert.equal(ambient.getSnapshot(), null);
+  t.mock.timers.tick(60000);
+  assert.equal(ambient.getSnapshot(), null);
+  ambient.setEnabled(true);
+  t.mock.timers.tick(14999);
+  assert.equal(ambient.getSnapshot(), null);
+  t.mock.timers.tick(1);
+  assert.equal(ambient.getSnapshot(), "think");
+  t.mock.timers.tick(2400);
+  assert.equal(ambient.getSnapshot(), null);
+  ambient.dispose();
+  t.mock.timers.tick(60000);
+  assert.equal(ambient.getSnapshot(), null);
+  source.dispose();
+});

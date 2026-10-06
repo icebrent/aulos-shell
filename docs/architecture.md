@@ -60,7 +60,7 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.1.4/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.1.5/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 
@@ -69,3 +69,9 @@ UI URI 最小升级至 `ui://aulos-shell/v0.1.4/home.html`，用于新的宿主�
 `WeatherProvider` 共享 Open-Meteo 请求与响应校验，server 支持注入 mock fetch/provider。Plugin 的天气和城市搜索均使用原 tool 的可选 location/cityQuery 参数；connectionOnly 只做连接检查。定位为 manual → host → 用户主动 browser → null。服务端总查询预算 8 秒，缺失位置返回 weather:null，网络/解析/超时失败仍 status:ready。返回精简 WeatherSnapshot，无服务器缓存、日志、存储或 analytics。
 
 `ontoolresult` 在 connect 前注册，初次直接 hydrate。iframe localStorage 无法在初次 server call 读取：保存的 manual 地点使用其上次 manual snapshot，显式 Refresh 请求新天气；没有旧 snapshot 时显示地点但需 Refresh。host/browser 位置只保留运行时；Forget 清除 manual 地点/snapshot，回到本次 host result。天气 Refresh 不影响连接检查/桌宠职责，无自动 polling。Standalone 继续客户端天气、搜索与显式 GPS。MCP CSP connectDomains 为空，standalone 使用不同构建目标且不受该 resource CSP 约束。
+
+## Ambient pet moods
+
+`src/pet/ambient.ts`提供独立的视觉mood，不修改PetController的真实连接状态。仅真实状态idle且页面可见、系统未启用减少动态效果时，每隔15～35秒随机播放greet/think/happy姿态2400ms，避免连续重复。真实连接事件立即取消随机动作及旧timer，回到idle后重新计时。暂停期间不累计补播，恢复后等待新间隔；卸载时清理订阅/timer。随机动作复用原有图片和CSS动画，caption与bridge status始终来自真实状态，避免伪造working/success语义。
+
+Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%。桌宠本身的132px上移、48px右移与大小不变。circle的旋转后bounding box在指定Mobile尺寸中距离左右屏幕边界至少12px；Desktop圆环不变。

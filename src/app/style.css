@@ -269,13 +269,16 @@ header {
   transform: rotate(-7deg);
   opacity: 0.65;
 }
-.companion[data-state="connecting"] .pet {
+.companion[data-state="connecting"] .pet,
+.companion[data-mood="greet"] .pet {
   animation: greet 1.2s ease-in-out;
 }
-.companion[data-state="working"] .pet {
+.companion[data-state="working"] .pet,
+.companion[data-mood="think"] .pet {
   animation: breathe 3s ease-in-out infinite;
 }
-.companion[data-state="success"] .pet {
+.companion[data-state="success"] .pet,
+.companion[data-mood="happy"] .pet {
   animation: happy 0.7s ease-in-out 2;
 }
 .companion[data-state="error"] .pet {
@@ -744,8 +747,8 @@ footer {
   display: none;
 }
 .mobile .pet-orbit {
-  width: 90%;
-  left: 5%;
+  width: 72%;
+  left: 12%;
   height: 70px;
   bottom: -4px;
 }

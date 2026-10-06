@@ -270,6 +270,7 @@ try {
             ".weather",
             ".companion",
             ".mobile-information-zone",
+            ".pet-orbit",
           ].map((selector) => {
             const box = main.querySelector(selector)!.getBoundingClientRect();
             return {
@@ -287,6 +288,7 @@ try {
             weather: boxes[2],
             pet: boxes[3],
             info: boxes[4],
+            orbit: boxes[5],
             safeLine: innerHeight * 0.46,
             overflow: info.scrollHeight > info.clientHeight,
             fontSize: parseFloat(
@@ -306,6 +308,8 @@ try {
         );
         expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 131);
         expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
+        expect(geometry.orbit.left).toBeGreaterThanOrEqual(12);
+        expect(geometry.orbit.right).toBeLessThanOrEqual(size.width - 12);
         expect(geometry.overflow).toBe(false);
         expect(geometry.horizontalOverflow).toBe(false);
         expect(geometry.fontSize).toBeGreaterThanOrEqual(72);
@@ -435,10 +439,78 @@ try {
     restrictedPage.getByRole("button", { name: "Set location" }),
   ).toBeVisible();
   await restricted.close();
+  const playful = await browser.newContext({
+    viewport: { width: 393, height: 852 },
+  });
+  const playfulPage = await playful.newPage();
+  playfulPage.on("pageerror", (error) => errors.push(error.message));
+  await playfulPage.clock.install();
+  await playfulPage.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await playfulPage.goto(base);
+  await expect(playfulPage.locator(".companion")).toHaveAttribute(
+    "data-state",
+    "idle",
+  );
+  await playfulPage.clock.fastForward(15000);
+  await expect(playfulPage.locator(".companion")).toHaveAttribute(
+    "data-mood",
+    "greet",
+  );
+  await expect(playfulPage.locator(".pet")).toHaveAttribute(
+    "src",
+    "/pet/greet.png",
+  );
+  await expect(playfulPage.locator(".pet-caption")).toHaveText(
+    "Here with you.",
+  );
+  await playfulPage.clock.fastForward(2400);
+  await expect(playfulPage.locator(".companion")).not.toHaveAttribute(
+    "data-mood",
+  );
+  await playfulPage.clock.fastForward(15000);
+  await expect(playfulPage.locator(".companion")).toHaveAttribute(
+    "data-mood",
+    "think",
+  );
+  await playfulPage.emulateMedia({ reducedMotion: "reduce" });
+  await expect(playfulPage.locator(".companion")).not.toHaveAttribute(
+    "data-mood",
+  );
+  await playfulPage.clock.fastForward(60000);
+  await expect(playfulPage.locator(".companion")).not.toHaveAttribute(
+    "data-mood",
+  );
+  await playfulPage.emulateMedia({ reducedMotion: "no-preference" });
+  await playfulPage.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await playfulPage.clock.fastForward(60000);
+  await expect(playfulPage.locator(".companion")).not.toHaveAttribute(
+    "data-mood",
+  );
+  await playfulPage.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await playfulPage.clock.runFor(16000);
+  await expect(playfulPage.locator(".companion")).toHaveAttribute(
+    "data-mood",
+    "greet",
+  );
+  await playful.close();
   expect(errors).toEqual([]);
   await context.close();
   console.log(
-    "Browser passed: desktop, standalone mobile and synthetic mobile host at 390x844/393x852/430x932; light/dark, full/partial/missing insets, stable-zone geometry, overlay on/off, safe location dialog, weather fallback, reduced motion and actual AppBridge + HTTP success/error.",
+    "Browser passed: desktop, standalone mobile and synthetic mobile host at 390x844/393x852/430x932; light/dark, full/partial/missing insets, stable-zone geometry, overlay on/off, safe location dialog, weather fallback, random moods, visibility/reduced-motion pause, orbit bounds and actual AppBridge + HTTP success/error.",
   );
 } finally {
   await browser.close();
