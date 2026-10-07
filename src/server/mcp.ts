@@ -69,7 +69,7 @@ export function createMcpServer(provider?: WeatherProvider) {
     {
       title: "AULOS Shell",
       description:
-        "Open the quiet AULOS home screen with optional weather from coarse host location or a user-selected place. Can check the MCP connection or search weather cities. No ChatGPT reasoning state.",
+        "Open the quiet AULOS home screen with optional weather from coarse host location or a user-selected place. Can check the MCP connection or search weather cities. Use as needed for Time, Weather or Location questions. For questions referring to the current page, aulos.getCurrentView may be available from the open UI. UI state is read on request and does not contain live weather values. No ChatGPT reasoning state.",
       inputSchema: statusInputSchema.shape,
       outputSchema: statusSchema.shape,
       annotations: {
@@ -98,7 +98,7 @@ export function createMcpServer(provider?: WeatherProvider) {
     {
       title: "AULOS information",
       description:
-        "Read the complete effective Calendar events in the next 90 days or relevant Signal Feed news in a rolling 1–168 hour window. This retrieves data, not the browser's current page. The live UI explicitly supplies its current view via model context updates. Calendar private URL is never returned.",
+        "Retrieve authoritative data as needed for user questions: module=calendar for Calendar, events or schedule, especially in calendar_detail or today_home; module=news for News or Signal Feed, especially in rss_detail or today_home. When the user refers to the current page, use the UI-provided aulos.getCurrentView tool first if the host exposes it; prefer its newsHours/newsSource as hours/source and its timeZone when provided. If that UI tool is unavailable, infer the module from the explicit question or ask the user; never guess the current page. Returns the complete effective 90-day Calendar collection or complete relevant news collection in a rolling 1–168 hour window. UI context contains navigation, selection and availability, not full data. Calendar private URL is never returned.",
       inputSchema: informationInputSchema.shape,
       outputSchema: informationSchema.shape,
       annotations: {

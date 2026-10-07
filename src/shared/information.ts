@@ -68,12 +68,6 @@ export const informationSchema = z.object({
   news: z.array(newsItemSchema),
 });
 export type Information = z.infer<typeof informationSchema>;
-export type ViewState = {
-  view: View;
-  title: string;
-  summary: Record<string, unknown>;
-  data: unknown;
-};
 export function emptyInformation(
   module: "calendar" | "news",
   status: Information["status"] = "loading",
@@ -148,54 +142,5 @@ export function calendarSummary(
       (e) => key(e) < monthEnd.toISOString().slice(0, 10),
     ).length,
     nextDays: effective[0] ? daysAway(effective[0], now, timeZone) : null,
-  };
-}
-export function currentViewState(
-  view: View,
-  calendar: Information,
-  news: Information,
-  now: Date,
-  timeZone: string,
-  weather: unknown = null,
-): ViewState {
-  const calendarState = {
-    status: calendar.status,
-    range: calendar.range,
-    generatedAt: calendar.generatedAt,
-    ...calendarSummary(calendar, now, timeZone),
-  };
-  const newsState = {
-    status: news.status,
-    range: news.range,
-    generatedAt: news.generatedAt,
-    query: news.query,
-    ...news.summary,
-  };
-  const events = calendar.events.filter((e) =>
-    e.allDay
-      ? e.end > dateKey(now, timeZone)
-      : Date.parse(e.end) > now.getTime() ||
-        Date.parse(e.start) >= now.getTime(),
-  );
-  if (view === "calendar_detail")
-    return { view, title: "Calendar", summary: calendarState, data: events };
-  if (view === "rss_detail")
-    return { view, title: "News", summary: newsState, data: news.news };
-  if (view === "today_home")
-    return {
-      view,
-      title: "Today",
-      summary: { calendar: calendarState, news: newsState },
-      data: { events, news: news.news },
-    };
-  return {
-    view,
-    title: "Time",
-    summary: { timeZone },
-    data: {
-      localDate: dateKey(now, timeZone),
-      now: now.toISOString(),
-      weather,
-    },
   };
 }

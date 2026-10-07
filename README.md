@@ -8,9 +8,9 @@
 
 页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar 或 News detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
 
-Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。摘要显示本周剩余事件数（周一至周日）、本月剩余事件数和下一事件的日历天数；以浏览器 timezone 计算。详情默认 8 条，More 每次增加 8 条。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在无障碍文本与 AI context。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
+Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。摘要显示本周剩余事件数（周一至周日）、本月剩余事件数和下一事件的日历天数；以浏览器 timezone 计算。详情默认 8 条，More 每次增加 8 条。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在 UI 数据与无障碍文本。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
 
-RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`，对应参考项目 `signal-feed/app/main.py` 和 `app/models.py`。没有复制抓取 backend。News 页面固定显示最近 24 小时，不提供窗口或来源筛选控件。每条仅显示来源／发布时间和单行标题，超宽标题使用省略号，移除第三行 topic／priority。后端 MCP 信息 tool 仍支持可选 hours/source 查询参数，topic／priority 仍用于排序及完整 AI context。规则位于 [`src/server/news-rules.json`](src/server/news-rules.json)，可调整 topic/keywords/boost、ignore penalty、excludeKeywords、sourcePriority 和分数阈值。服务端执行时间窗口校验、URL/ID 去重、主题/ignore 粗筛和 score 排序，只返回 relevant 条目。详情默认 6 条，More 每次增加 6 条；部分来源失败保留可用结果。
+RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`，对应参考项目 `signal-feed/app/main.py` 和 `app/models.py`。没有复制抓取 backend。News 页面固定显示最近 24 小时，不提供窗口或来源筛选控件。每条仅显示来源／发布时间和单行标题，超宽标题使用省略号，移除第三行 topic／priority。后端 MCP 信息 tool 仍支持可选 hours/source 查询参数，topic／priority 仍用于排序及 MCP tool 数据。规则位于 [`src/server/news-rules.json`](src/server/news-rules.json)，可调整 topic/keywords/boost、ignore penalty、excludeKeywords、sourcePriority 和分数阈值。服务端执行时间窗口校验、URL/ID 去重、主题/ignore 粗筛和 score 排序，只返回 relevant 条目。详情默认 6 条，More 每次增加 6 条；部分来源失败保留可用结果。
 
 ### 环境变量
 
@@ -27,17 +27,21 @@ SIGNAL_FEED_URL=<现有 Signal Feed 服务的真实 base URL 或 /api/feed URL>
 
 ### UI → AI 状态
 
-统一 View State 为 `{ view, title, summary, data }`，view 包括 `time_home`、`today_home`、`calendar_detail`、`rss_detail`。前端在切页、数据加载／刷新、天气变化与分钟时间变化时显式调用 `App.updateModelContext`（标准 `ui/update-model-context`）；更新串行发送，跳过已过时的排队状态。依据 [OpenAI 官方 UI 文档](https://developers.openai.com/plugins/build/chatgpt-ui)。AI 在后续 turn 获得最新 view context，后台 MCP 不假设自己知道 iframe 正在显示什么。
+AULOS 不再调用 `App.updateModelContext` 或发送 `ui/update-model-context`。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
 
-Calendar detail context 包含完整有效 90 天事件集合；RSS detail context 包含完整 relevant 集合及实际窗口、source filter、失败来源数量。Today context 同时包含两组数据，Time context 包含本地时间、timezone 和当前显示的天气／地点状态。**More 的 count 只用于渲染，不参与 context 生成**。Today/detail 的同步提示区分 Sharing / View shared / unavailable；宿主不支持或拒绝 context 时不声称同步成功。Standalone 不连接模型。新增只读 tool `aulos.getInformation` 读取完整 Calendar/News 数据，原 `aulos.getShellStatus` 行为保留。
+打开的 MCP UI 注册一个只读 **UI 内工具** `aulos.getCurrentView`（不是新的 server 数据 tool）。宿主在用户提问时可按需调用它，返回当前 view/title、timezone、已应用 RSS `newsHours`/`newsSource` 与已确定的 availability；尚未确定的 availability 省略。不包含完整数据、事件／文章标题、URL、天气值、坐标或 HH:mm。轻量 fingerprint 只用于减少本地 snapshot 更新，不向模型发送。Standalone 不注册模型工具。
+
+**UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。** 模型需要当前页面时，先调用 UI 提供的 `aulos.getCurrentView`；再按需通过 `aulos.getInformation(module="calendar", timeZone=...)` 获取完整有效 90 天日程，或 `aulos.getInformation(module="news", hours=..., source=...)` 获取完整 relevant RSS 集合。天气／地点使用 `aulos.getShellStatus`。原有两个 server tools 的名称与参数不变。
+
+这是 MCP Apps UI tool 的宿主兼容性验证。SDK 支持 UI tool 的 discovery/call，但真实 ChatGPT 手机是否向模型暴露该工具仍需实测；不支持时不能猜当前页，可明确询问用户后调用现有数据 tool。UI 的刷新仍通过既有 server tools 获取数据；其工具结果及 composer 附件呈现由 host 控制，停止 context 推送不保证所有附件都消失。没有任何 ChatGPT DOM/CSS/composer hack。UI resource 更新为 `ui://aulos-shell/v0.3.0/home.html`，需 Refresh Plugin 并重新打开。
 
 ### 手工验证
 
 1. 配置两个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、Calendar 和 News 的 More。
 2. 检查 News 使用最近 24 小时、没有筛选框或第三行 priority；编辑 `news-rules.json` 后重启 dev，验证排序及 relevant 数变化。移除 Calendar 配置或让 RSS 地址不可达，确认另一个卡片和 Time 仍工作。
 3. 检查浏览器 Network response、localStorage、`dist` 和 `generated/app.html` 不包含私人 ICS 地址；MCP iframe 通过 host tool 调用，不直接访问外部服务。
-4. 本地 `/__host?information=1&mobile=1` 是 synthetic fixture（20 events / 18 relevant）；在宿主控制台调用 `aulosCurrentView()`，确认四种 view 和完整 data，点击 More 后 data 数量保持不变。它只在开发服务器提供。
-5. 部署更新并 Refresh Plugin 后，在真实 ChatGPT 手机端切换四个 view，分别问 AI 当前页面、全部日程／relevant 新闻。验证超过首屏条数仍可回答，并检查 320px/390px 下列表滚动、Back、More、长标题与原生 composer。真实宿主支持和 context 大小限制不能由本地 fixture 证明。
+4. 本地 `/__host?information=1&mobile=1` 是 synthetic fixture（20 events / 18 relevant）。`await aulosCurrentView()` 会通过真实 AppBridge 调用 UI 内工具；`await aulosAppTools()` 验证工具 discovery；`aulosPageReads()` 为主动读取次数；`aulosContextUpdates()` 始终为 0。`aulosDebugState()` 独立查看完整 UI state，仅开发环境可用。
+5. 真实手机步骤及支持／失败判断见 [手机测试指南](docs/mobile-context-test.md)。本地模拟不能证明 ChatGPT 向模型暴露 UI tools，或证明 composer／`asdk_app_*` 行为。
 
 限制：规则是关键词粗筛，无法判断所有无技术变化的营销发布。Calendar 只查询 90 天；未知 TZID 缺少 VTIMEZONE 或超过 100,000 次 recurrence 扫描会返回 unavailable，不伪造结果。upstream 响应上限 5 MiB；没有后台 polling、持久缓存或跨用户配置。真实 ICS 和 Signal Feed 联调需要用户环境变量；没有把示例 Vercel hostname 当作已确认服务。
 

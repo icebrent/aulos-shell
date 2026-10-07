@@ -8,7 +8,10 @@ Object.assign(
   process.env,
   loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), ""),
 );
-const vite = await createViteServer({ server: { middlewareMode: true } });
+const port = Number(process.env.PORT ?? 5173);
+const vite = await createViteServer({
+  server: { middlewareMode: true, ws: { port: port + 19505 } },
+});
 const server = createHttpServer(async (req, res) => {
   if (req.url?.split("?")[0] === "/api/information") {
     await information(req, res);
@@ -33,7 +36,6 @@ const server = createHttpServer(async (req, res) => {
   }
   vite.middlewares(req, res);
 });
-const port = Number(process.env.PORT ?? 5173);
 server.listen(port, "127.0.0.1", () =>
   console.log(
     `AULOS Shell: http://127.0.0.1:${port}\nMCP: http://127.0.0.1:${port}/api/mcp\nTest host: http://127.0.0.1:${port}/__host`,

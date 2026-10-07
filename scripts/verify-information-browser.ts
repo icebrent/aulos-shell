@@ -1,3 +1,4 @@
+import type { AulosModelContext } from "../src/shared/modelContext";
 import { chromium, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 const base = process.env.APP_URL ?? "http://127.0.0.1:5173";
@@ -10,6 +11,7 @@ try {
       viewport: { width, height: 900 },
       timezoneId: "Asia/Tokyo",
     });
+    await page.clock.install();
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(
       `${base}/__host?information=1${width < 600 ? "&mobile=1" : ""}`,
@@ -19,14 +21,54 @@ try {
       page.evaluate(() =>
         (
           window as unknown as {
-            aulosCurrentView?: () => { view: string; data: unknown[] };
+            aulosCurrentView?: () => Promise<AulosModelContext>;
           }
         ).aulosCurrentView?.(),
       );
+    const updates = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as { aulosContextUpdates: () => number }
+        ).aulosContextUpdates(),
+      );
+    const debug = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as {
+            aulosDebugState: () => {
+              calendar: { events: unknown[] };
+              news: { news: unknown[] };
+            };
+          }
+        ).aulosDebugState(),
+      );
+    await expect(frame.locator(".mobile-bridge")).toHaveAttribute(
+      "data-status",
+      "connected",
+    );
+    expect(await updates()).toBe(0);
+    expect(
+      await page.evaluate(() =>
+        (
+          window as unknown as { aulosPageReads: () => number }
+        ).aulosPageReads(),
+      ),
+    ).toBe(0);
+    const appTools = await page.evaluate(() =>
+      (
+        window as unknown as {
+          aulosAppTools: () => Promise<{ tools: { name: string }[] }>;
+        }
+      ).aulosAppTools(),
+    );
+    expect(appTools.tools.map((tool) => tool.name)).toEqual([
+      "aulos.getCurrentView",
+    ]);
     await expect.poll(async () => (await current())?.view).toBe("time_home");
     await frame.getByRole("button", { name: "Open Today" }).click();
     await expect(frame.locator(".summary-card").first()).toContainText("20");
     await expect.poll(async () => (await current())?.view).toBe("today_home");
+    const todayUpdates = await updates();
     await frame.getByRole("button", { name: /Calendar/ }).click();
     await expect(frame.locator(".information-list li")).toHaveCount(8);
     const calendarRow = await frame
@@ -51,10 +93,23 @@ try {
     expect(calendarRow.height).toBeLessThan(45);
     expect(calendarRow.ellipsis).toBe("ellipsis");
     expect(calendarRow.truncated).toBe(true);
-    await expect.poll(async () => (await current())?.data?.length).toBe(20);
+    await expect
+      .poll(async () => (await current())?.view)
+      .toBe("calendar_detail");
+    expect(await current()).toEqual({
+      view: "calendar_detail",
+      title: "Calendar",
+      timeZone: "Asia/Tokyo",
+      dataStatus: { calendar: "available" },
+    });
+    const calendarUpdates = await updates();
+    expect(calendarUpdates).toBe(todayUpdates);
+    expect(calendarUpdates).toBe(0);
+    expect((await debug())?.calendar.events).toHaveLength(20);
     await frame.getByRole("button", { name: /More/ }).click();
     await expect(frame.locator(".information-list li")).toHaveCount(16);
-    expect((await current())!.data.length).toBe(20);
+    expect(await updates()).toBe(calendarUpdates);
+    expect((await debug())?.calendar.events).toHaveLength(20);
     await page.screenshot({
       path: `test-results/calendar-${width}.png`,
       fullPage: true,
@@ -77,11 +132,25 @@ try {
     expect(newsRow.height).toBeLessThan(65);
     expect(newsRow.ellipsis).toBe("ellipsis");
     await expect.poll(async () => (await current())?.view).toBe("rss_detail");
-    expect((await current())!.data.length).toBe(18);
-    expect((await current())!.data[0]).toHaveProperty("priority", "high");
+    expect(await current()).toEqual({
+      view: "rss_detail",
+      title: "News",
+      selection: { newsHours: 24, newsSource: "" },
+      dataStatus: { news: "available" },
+    });
+    expect((await debug())?.news.news).toHaveLength(18);
+    expect((await debug())?.news.news[0]).toHaveProperty("priority", "high");
+    const newsUpdates = await updates();
     await frame.getByRole("button", { name: /More/ }).click();
     await expect(frame.locator(".information-list li")).toHaveCount(12);
-    expect((await current())!.data.length).toBe(18);
+    expect(await updates()).toBe(newsUpdates);
+    await frame.getByRole("button", { name: "Refresh", exact: true }).click();
+    await expect(frame.locator(".information .text-button")).toBeEnabled();
+    expect(await updates()).toBe(newsUpdates);
+    await page.clock.fastForward(61000);
+    expect(await updates()).toBe(newsUpdates); // Minute tick and ambient pet timers.
+
+    expect((await debug())?.news.news).toHaveLength(18);
     expect(
       await frame
         .locator("html")
@@ -108,6 +177,47 @@ try {
     await expect(frame.locator(".summary-card").last()).toContainText("18");
     await page.close();
   }
+  const timePage = await browser.newPage({ timezoneId: "Asia/Tokyo" });
+  timePage.on("pageerror", (e) => errors.push(e.message));
+  await timePage.goto(`${base}/__host?information=1&weather=1`);
+  const timeFrame = timePage.frameLocator("#app");
+  const timeState = () =>
+    timePage.evaluate(async () => {
+      const helpers = window as unknown as {
+        aulosCurrentView: () => Promise<AulosModelContext>;
+        aulosContextUpdates: () => number;
+      };
+      return {
+        context: await helpers.aulosCurrentView(),
+        updates: helpers.aulosContextUpdates(),
+      };
+    });
+  await expect(timeFrame.locator(".temperature")).toContainText("18");
+  await expect
+    .poll(async () => (await timeState()).context?.dataStatus.weather)
+    .toBe("available");
+  const initialTimeState = await timeState();
+  expect(initialTimeState.updates).toBe(0);
+  expect(initialTimeState.context).toEqual({
+    view: "time_home",
+    title: "Time",
+    timeZone: "Asia/Tokyo",
+    dataStatus: { weather: "available" },
+  });
+  await timeFrame.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(timeFrame.locator(".temperature")).toContainText("19");
+  expect(await timeState()).toEqual(initialTimeState);
+  await timeFrame.getByRole("button", { name: /Check connection/ }).click();
+  await expect(timeFrame.locator(".readiness")).toContainText(
+    "Everything is ready",
+  );
+  expect(await timeState()).toEqual(initialTimeState);
+  await timePage.clock.install();
+  const clockBefore = await timeFrame.locator(".clock").innerText();
+  await timePage.clock.fastForward(61000);
+  await expect(timeFrame.locator(".clock")).not.toHaveText(clockBefore);
+  expect(await timeState()).toEqual(initialTimeState);
+  await timePage.close();
   const rejected = await browser.newPage({
     viewport: { width: 390, height: 900 },
   });
@@ -119,7 +229,7 @@ try {
   );
   await rejectedFrame.getByRole("button", { name: "Open Today" }).click();
   await expect(rejectedFrame.locator(".context-status")).toContainText(
-    "AI context unavailable",
+    "AI reads this view on request",
   );
   await expect(rejectedFrame.locator(".summary-card").last()).toContainText(
     "18",
@@ -169,7 +279,7 @@ try {
   await standalone.close();
   expect(errors).toEqual([]);
   console.log(
-    "Information browser checks passed: 320/390/1440px, four explicit views, full model context, UI-only More, long titles, independent source failure.",
+    "Information browser checks passed: 320/390/1440px, four explicit views read on demand, zero automatic model context updates, separate UI debug state, UI-only More, long titles, independent source failure.",
   );
 } finally {
   await browser.close();

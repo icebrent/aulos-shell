@@ -8,7 +8,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "pnpm build:mcp && tsx scripts/dev.ts",
+    "dev": "pnpm build:mcp --debug && tsx scripts/dev.ts",
     "build:mcp": "node scripts/build-mcp.mjs",
     "build": "vite build && pnpm build:mcp",
     "typecheck": "pnpm build:mcp && tsc --noEmit",

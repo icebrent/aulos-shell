@@ -993,7 +993,7 @@ footer {
   min-height: 44px;
 }
 
-/* Compact detail rows: full text remains in context and accessible labels. */
+/* Compact detail rows: full text remains in UI data and accessible labels. */
 .information-list .event {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content max-content;

@@ -26,7 +26,7 @@ export function standaloneHost(): HostAdapter {
       if (!response.ok) throw new Error("Information unavailable");
       return informationSchema.parse(await response.json());
     },
-    syncView: async () => {},
+    setViewContext: () => {},
     checkStatus: async () => {
       throw new Error("Open in an MCP Apps host to check the bridge.");
     },

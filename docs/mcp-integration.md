@@ -90,4 +90,12 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 
 ## Today information (2026-10-07)
 
-共享 UI 新增 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义 View State 与数据 schema，前端用 `App.updateModelContext` 显式发送完整有效页面数据；服务器不保存或推断浏览器页面。新增只读 `aulos.getInformation` 通过 MCP 读取 Calendar/News；standalone 使用 `/api/information`。Google private ICS URL 仅从 server 环境变量读取；Signal Feed 复用现有 `/api/feed`，主题规则在 `src/server/news-rules.json`。More 只影响渲染数量。配置、数据访问边界和手工验证见 README 的 Calendar / Signal Feed 部分。
+共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 不调用 `updateModelContext`。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和 More 均不推送到模型。
+
+`src/host/viewTool.ts` 使用 MCP Apps `App.registerTool` 注册 UI 内的 `aulos.getCurrentView`，初始化声明 `tools` capability。宿主按需通过 `tools/list` 与 `tools/call` discovery/read。工具每次读最新本地状态，不访问 Calendar/RSS/weather 数据、不触发刷新；未初始化或卸载后不返回旧 snapshot。页面已知而 availability 未确定时，仍返回页面身份，省略未确定 status。UI 状态不会复制到 stateless server，也不引入共享跨用户 snapshot。
+
+UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。现有 server tools 仍只有 `aulos.getShellStatus` 与 `aulos.getInformation`；用户提问后按需返回真实天气、完整有效 90 天 Calendar 或完整 relevant News。工具描述建议当前页问题先用 UI `aulos.getCurrentView`（宿主支持时），再采用返回的 timezone／selection；不支持时根据明确问题或询问用户，不能猜当前页面。
+
+Standalone 仍通过 `/api/information` 获取完整 UI 数据。Calendar 解析、安全边界、Signal Feed backend/rules/scoring、weather provider、布局与 pet 不变。当前 News 固定 24h／空来源，无 Apply 控件。刷新仍会调用原 server data tools；其模型可见结果与 composer 展示属于另一条链路，本次不声称消除 host 生成的全部附件。
+
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；`aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.3.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

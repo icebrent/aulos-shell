@@ -98,3 +98,15 @@ Edge AppBridge smoke 验证 initial result 直接显示 18°C，mount tool calls
 ## Mobile weather controls (v0.1.7)
 
 Mobile 地点与刷新按钮使用限宽单行区域，长地点ellipsis，刷新图标保留44×44px点击范围；Desktop继续完整地点与Refresh文字。地点弹窗保留Your weather, somewhere.标题，删除Choose a city说明段落。13项测试、typecheck、lint、build、serverless、MCP协议与browser smoke通过；三个手机尺寸的长地点操作区未进入右侧桌宠区域，初始弹窗无内部纵向滚动。搜索结果/错误及键盘状态仍允许滚动兜底，真实iOS需实机复查。embedded HTML已重新生成。
+
+## UI → AI on-demand page state 验证（2026-10-07）
+
+最终实现不再发送 `ui/update-model-context`，也不使用 `setWidgetState`、`ui/message` 作为替代推送。`aulos.getCurrentView` 是挂载 UI 提供的只读 tool；两个 server 数据 tools 保持不变。页面状态仅在宿主请求时返回，完整数据由现有 tools 按需读取。UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。
+
+`tests/model-context.test.ts` 覆盖四种轻量状态、禁止业务数据、48h/source selection 与 availability 尚未确定时的页面读取。`tests/view-tool.test.ts` 使用真实 App/AppBridge 和 InMemoryTransport 验证 discovery、按需读取、切页后读取最新 state、无主动推送、非法参数和失效状态。`tests/information-mcp.test.ts` 验证 server MCP tools 返回完整 20 events／18 relevant News fixture 与原 ShellStatus；原解析、安全与天气测试保留。
+
+`verify:information` 验证 320/390/1440px UI tools discovery、四页按需读取、零自动 context 更新、初始零页面读取、More、Refresh、分钟推进、天气数值变化、连接检查 pet 动画、独立来源失败、拒绝 model-context 的 host 仍正常，以及 Standalone。production 不含 debug helper。实机工具暴露及 composer/asdk 行为仍需 [手机测试](mobile-context-test.md)，不能以 synthetic host 代替。
+
+默认 5173 被占用时使用 5174，开发 ws.port 随 HTTP port 变化，避免 HMR 冲突。提交和 push 由用户本轮明确授权，Git-based Vercel integration 负责发布；不执行 CLI deployment。
+
+本轮结果：28 项自动测试通过；typecheck、lint、build、verify:serverless、verify:mcp、verify:browser、verify:information 全部通过。synthetic host 实际 discovery/call UI 工具，页面操作期间 model context 更新为 0；Phone host 的模型工具暴露与 composer 附件行为待实机验证。

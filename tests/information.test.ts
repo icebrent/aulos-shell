@@ -6,7 +6,6 @@ import { rankNews, type NewsRules } from "../src/server/news";
 import rules from "../src/server/news-rules.json";
 import {
   calendarSummary,
-  currentViewState,
   daysAway,
   emptyInformation,
   urgency,
@@ -206,48 +205,4 @@ test("independent unavailable/configuration/empty handling never returns ICS sec
   assert.equal(news.status, "available");
   assert.equal(news.summary.relevant, 0);
   assert.equal(news.summary.failedSources, 1);
-});
-test("all views have explicit context and Calendar/News context is independent of UI More limits", () => {
-  const calendar = {
-    ...emptyInformation("calendar", "available"),
-    events: Array.from({ length: 20 }, (_, i) => ({
-      id: String(i),
-      title: "Event",
-      allDay: true,
-      start: "2026-10-08",
-      end: "2026-10-09",
-    })),
-  };
-  const news = {
-    ...emptyInformation("news", "available"),
-    news: rankNews(
-      Array.from({ length: 18 }, (_, i) => item(String(i), "MCP SDK")),
-      now,
-      24,
-    ).news,
-  };
-  for (const view of [
-    "time_home",
-    "today_home",
-    "calendar_detail",
-    "rss_detail",
-  ] as const)
-    assert.equal(
-      currentViewState(view, calendar, news, now, "Asia/Tokyo").view,
-      view,
-    );
-  assert.equal(
-    (
-      currentViewState("calendar_detail", calendar, news, now, "Asia/Tokyo")
-        .data as unknown[]
-    ).length,
-    20,
-  );
-  assert.equal(
-    (
-      currentViewState("rss_detail", calendar, news, now, "Asia/Tokyo")
-        .data as unknown[]
-    ).length,
-    18,
-  );
 });

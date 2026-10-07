@@ -1,3 +1,4 @@
+import { VIEW_TOOL } from "../src/host/viewTool";
 import {
   AppBridge,
   PostMessageTransport,
@@ -169,11 +170,13 @@ bridge.oncalltool = async (params) => {
     arguments: params.arguments ?? {},
   })) as CallToolResult;
 };
-let currentContext: unknown = null;
+let viewReads = 0;
+let contextUpdates = 0;
 bridge.onupdatemodelcontext = async (params) => {
   if (options.get("contextError") === "1")
     throw new Error("Synthetic context rejection");
-  currentContext = params.structuredContent;
+  void params;
+  contextUpdates++;
   return {};
 };
 bridge.oninitialized = async () => {
@@ -192,7 +195,20 @@ await bridge.connect(
 iframe.src = "/__mcp-app";
 // Test-only host control for checking official host-context updates.
 Object.assign(window, {
-  aulosCurrentView: () => currentContext,
+  aulosAppTools: () => bridge.listTools({}),
+  aulosPageReads: () => viewReads,
+  aulosCurrentView: async () => {
+    const result = await bridge.callTool({ name: VIEW_TOOL, arguments: {} });
+    if (result.isError) throw new Error("View read failed");
+    viewReads++;
+    return result.structuredContent;
+  },
+  aulosContextUpdates: () => contextUpdates,
+  aulosDebugState: () =>
+    (
+      iframe.contentWindow as
+        (Window & { aulosDebugState?: () => unknown }) | null
+    )?.aulosDebugState?.(),
   aulosWeatherCalls: () => ({ weatherCalls, toolCalls }),
   aulosTestInset: () =>
     bridge.setHostContext({

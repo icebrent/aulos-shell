@@ -14,6 +14,7 @@ const result = await build({
   outfile: "app.js",
   define: {
     __MCP_MODE__: "true",
+    "import.meta.env.DEV": String(process.argv.includes("--debug")),
     __PET_ASSETS__: JSON.stringify(images),
     "process.env.NODE_ENV": '"production"',
   },

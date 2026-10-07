@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Clock } from "../components/Clock/Clock";
 import { Weather } from "../components/Weather/Weather";
@@ -7,12 +13,8 @@ import { host } from "../host";
 import { mobileLayout, MOBILE_APP_SPACING } from "../host/mobileLayout";
 import "./style.css";
 import { Information } from "../components/Information/Information";
-import {
-  currentViewState,
-  emptyInformation,
-  type View,
-  type ViewState,
-} from "../shared/information";
+import { emptyInformation, type View } from "../shared/information";
+import { modelContext, type DataStatus } from "../shared/modelContext";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
   const [view, setView] = useState<View>("time_home");
@@ -20,13 +22,17 @@ function Shell() {
   const [news, setNews] = useState(() => emptyInformation("news"));
   const [now, setNow] = useState(() => new Date());
   const [count, setCount] = useState(8);
-  const [weatherContext, setWeatherContext] = useState<unknown>(null);
-  const [syncStatus, setSyncStatus] = useState("pending");
+  const [dataStatus, setDataStatus] = useState<DataStatus>({});
+  const newsSelection = { newsHours: 24, newsSource: "" };
+  const setWeatherStatus = useCallback((weather: DataStatus["weather"]) => {
+    if (weather)
+      setDataStatus((previous) =>
+        previous.weather === weather ? previous : { ...previous, weather },
+      );
+  }, []);
   const versions = useRef({ calendar: 0, news: 0 });
   const requested = useRef(false);
   const alive = useRef(true);
-  const syncQueue = useRef<Promise<void>>(Promise.resolve());
-  const syncVersion = useRef(0);
   const informationZone = useRef<HTMLDivElement>(null);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   useEffect(() => {
@@ -40,12 +46,22 @@ function Shell() {
       const result = await host.informationRequest({
         module,
         timeZone,
-        hours: 24,
+        hours: newsSelection.newsHours,
+        source: newsSelection.newsSource,
       });
-      if (alive.current && run === versions.current[module]) setter(result);
+      if (alive.current && run === versions.current[module]) {
+        setter(result);
+        if (result.status !== "loading")
+          setDataStatus((previous) => ({
+            ...previous,
+            [module]: result.status,
+          }));
+      }
     } catch {
-      if (alive.current && run === versions.current[module])
+      if (alive.current && run === versions.current[module]) {
         setter(emptyInformation(module, "unavailable"));
+        setDataStatus((previous) => ({ ...previous, [module]: "unavailable" }));
+      }
     }
   }
   useEffect(() => {
@@ -61,33 +77,32 @@ function Shell() {
     void refresh("calendar");
     void refresh("news");
   }, [view, context.ready]);
+  const semanticContext = modelContext(
+    view,
+    timeZone,
+    dataStatus,
+    newsSelection,
+  );
+  const fingerprint = JSON.stringify(semanticContext);
   useEffect(() => {
-    if (host.mode !== "mcp" || !context.ready) return;
-    const state: ViewState = currentViewState(
-      view,
-      calendar,
-      news,
-      now,
-      timeZone,
-      weatherContext,
-    );
-    const version = ++syncVersion.current;
-    setSyncStatus("pending");
-    // Serialize bridge updates, discard superseded queued snapshots, and keep the newest view last.
-    syncQueue.current = syncQueue.current
-      .catch(() => {})
-      .then(async () => {
-        if (!alive.current || version !== syncVersion.current) return;
-        try {
-          await host.syncView(state);
-          if (alive.current && version === syncVersion.current)
-            setSyncStatus("synced");
-        } catch {
-          if (alive.current && version === syncVersion.current)
-            setSyncStatus("unavailable");
-        }
+    // Local snapshot only. No model-context update, message or server request.
+    host.setViewContext(JSON.parse(fingerprint));
+  }, [fingerprint]);
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      const debugWindow = window as Window & {
+        aulosDebugState?: () => unknown;
+      };
+      debugWindow.aulosDebugState = () => ({
+        calendar,
+        news,
+        visibleCount: count,
       });
-  }, [view, calendar, news, now, timeZone, context.ready, weatherContext]);
+      return () => {
+        delete debugWindow.aulosDebugState;
+      };
+    }
+  }, [calendar, news, count]);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
   useEffect(() => {
     const resize = () => setViewportWidth(innerWidth);
@@ -186,7 +201,7 @@ function Shell() {
         <div className="mobile-information-zone" ref={informationZone}>
           <div className="time-content" hidden={view !== "time_home"}>
             <Clock />
-            <Weather onContext={setWeatherContext} />
+            <Weather onAvailability={setWeatherStatus} />
           </div>
           {view !== "time_home" && (
             <>
@@ -203,11 +218,7 @@ function Shell() {
               />
               {host.mode === "mcp" && (
                 <p className="context-status" role="status">
-                  {syncStatus === "synced"
-                    ? "View shared with AI"
-                    : syncStatus === "pending"
-                      ? "Sharing view…"
-                      : "AI context unavailable"}
+                  AI reads this view on request
                 </p>
               )}
             </>
