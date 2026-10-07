@@ -33,7 +33,7 @@ AULOS 不再调用 `App.updateModelContext` 或发送 `ui/update-model-context`�
 
 **UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。** 模型需要当前页面时，先调用 UI 提供的 `aulos.getCurrentView`；再按需通过 `aulos.getInformation(module="calendar", timeZone=...)` 获取完整有效 90 天日程，或 `aulos.getInformation(module="news", hours=..., source=...)` 获取完整 relevant RSS 集合。天气／地点使用 `aulos.getShellStatus`。原有两个 server tools 的名称与参数不变。
 
-这是 MCP Apps UI tool 的宿主兼容性验证。SDK 支持 UI tool 的 discovery/call，但真实 ChatGPT 手机是否向模型暴露该工具仍需实测；不支持时不能猜当前页，可明确询问用户后调用现有数据 tool。UI 的刷新仍通过既有 server tools 获取数据；其工具结果及 composer 附件呈现由 host 控制，停止 context 推送不保证所有附件都消失。没有任何 ChatGPT DOM/CSS/composer hack。UI resource 更新为 `ui://aulos-shell/v0.3.0/home.html`，需 Refresh Plugin 并重新打开。
+这是 MCP Apps UI tool 的宿主兼容性验证。SDK 支持 UI tool 的 discovery/call，但真实 ChatGPT 手机是否向模型暴露该工具仍需实测；不支持时不能猜当前页，可明确询问用户后调用现有数据 tool。UI 的刷新仍通过既有 server tools 获取数据；其工具结果及 composer 附件呈现由 host 控制，停止 context 推送不保证所有附件都消失。没有任何 ChatGPT DOM/CSS/composer hack。UI resource 更新为 `ui://aulos-shell/v0.3.1/home.html`，需 Refresh Plugin 并重新打开。
 
 ### 手工验证
 
@@ -118,7 +118,7 @@ pnpm verify:information
 
 Mobile 将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.2.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
+UI resource 已更新为 `ui://aulos-shell/v0.3.1/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。此版本含临时本地 bridge 诊断，可通过 AULOS iframe 的 `aulosBridgeDiagnostics()` 读取工具声明、发现和调用记录；不包含业务数据，也不推送 model context。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 

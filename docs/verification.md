@@ -1,5 +1,11 @@
 # Verification
 
+## 2026-10-07 bridge diagnostics
+
+临时 v0.3.1 UI 在 AULOS 自己的 transport 内记录初始化、页面工具发现和调用；`getCurrentView` 显式声明 `visibility: ["model", "app"]`。新增真实 SDK 测试覆盖协议链路、数据过滤、日志容量和日志异常隔离；browser information 验证实际 iframe 中的诊断快照。自动测试为 30 项。诊断 helper 不发送 model context，不记录业务数据。
+
+本地链路通过不等于真实 ChatGPT 模型能获得工具。实机需部署该资源后重新打开 UI，按 [bridge 诊断指南](bridge-diagnostics.md) 获取握手和发现证据。此前实机模型报告没有入口，仅靠该回答不能区分 UI 初始化、工具发现与模型暴露问题。
+
 本地及远程检查日期：2026-10-06。Windows，PowerShell 7.6.5，Node 24.14.0，pnpm 11.21.0。用户已手动发布 Vercel；agent 只读检查该站点，未部署或操作 ChatGPT Plugin 设置。
 
 | Check                     | Scope                                                                                                       |

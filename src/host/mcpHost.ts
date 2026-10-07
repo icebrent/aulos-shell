@@ -3,7 +3,12 @@ import {
   modelContextSchema,
   type AulosModelContext,
 } from "../shared/modelContext";
-import { App, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
+import {
+  App,
+  applyHostStyleVariables,
+  PostMessageTransport,
+} from "@modelcontextprotocol/ext-apps";
+import { DiagnosticTransport } from "./bridgeDiagnostics";
 import { OpenAIExtensions } from "@openai/mcp-extensions/app";
 import { PetController } from "../pet/controller";
 import { statusSchema, TOOL_NAME } from "../shared/protocol";
@@ -18,6 +23,15 @@ export function mcpHost(): HostAdapter {
   new OpenAIExtensions(app);
   let currentView: AulosModelContext | null = null;
   registerViewTool(app, () => currentView);
+  const transport = new DiagnosticTransport(
+    new PostMessageTransport(window.parent, window.parent),
+    (entry) => console.info("[AULOS bridge]", JSON.stringify(entry)),
+  );
+  const diagnostics = () => transport.snapshot();
+  const diagnosticWindow = window as Window & {
+    aulosBridgeDiagnostics?: typeof diagnostics;
+  };
+  diagnosticWindow.aulosBridgeDiagnostics = diagnostics;
   let snapshot: HostSnapshot = {
     ready: false,
     message: "Connecting to your host…",
@@ -87,7 +101,7 @@ export function mcpHost(): HostAdapter {
       try {
         if (window.parent === window)
           throw new Error("This view needs an MCP Apps host.");
-        await app.connect(undefined, { timeout: 10000 });
+        await app.connect(transport, { timeout: 10000 });
         if (disposed) return;
         theme(app.getHostContext());
         update({
@@ -164,6 +178,8 @@ export function mcpHost(): HostAdapter {
     dispose() {
       disposed = true;
       currentView = null;
+      if (diagnosticWindow.aulosBridgeDiagnostics === diagnostics)
+        delete diagnosticWindow.aulosBridgeDiagnostics;
       listeners.clear();
       pet.dispose();
       void app.close();

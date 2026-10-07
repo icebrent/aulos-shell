@@ -65,6 +65,41 @@ try {
       "aulos.getCurrentView",
     ]);
     await expect.poll(async () => (await current())?.view).toBe("time_home");
+    const diagnostics = await frame.locator("body").evaluate(() =>
+      (
+        window as unknown as Window & {
+          aulosBridgeDiagnostics: () => {
+            entries: {
+              method: string;
+              phase: string;
+              providesTools?: boolean;
+              tools?: { name: string; visibility?: string[] }[];
+              failed?: boolean;
+            }[];
+          };
+        }
+      ).aulosBridgeDiagnostics(),
+    );
+    expect(
+      diagnostics.entries.find(
+        (entry) =>
+          entry.method === "ui/initialize" && entry.phase === "request",
+      )?.providesTools,
+    ).toBe(true);
+    expect(
+      diagnostics.entries.find(
+        (entry) => entry.method === "tools/list" && entry.phase === "response",
+      )?.tools,
+    ).toEqual([{ name: "aulos.getCurrentView", visibility: ["model", "app"] }]);
+    expect(
+      diagnostics.entries.some(
+        (entry) =>
+          entry.method === "tools/call" &&
+          entry.phase === "response" &&
+          entry.failed === false,
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(diagnostics)).not.toContain("Asia/Tokyo");
     await frame.getByRole("button", { name: "Open Today" }).click();
     await expect(frame.locator(".summary-card").first()).toContainText("20");
     await expect.poll(async () => (await current())?.view).toBe("today_home");

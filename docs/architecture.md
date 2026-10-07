@@ -60,7 +60,7 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.2.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.3.1/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 
@@ -86,4 +86,4 @@ UI context = on-demand navigation / selection；MCP tool = authoritative data re
 
 Standalone 仍通过 `/api/information` 获取完整 UI 数据。Calendar 解析、安全边界、Signal Feed backend/rules/scoring、weather provider、布局与 pet 不变。当前 News 固定 24h／空来源，无 Apply 控件。刷新仍会调用原 server data tools；其模型可见结果与 composer 展示属于另一条链路，本次不声称消除 host 生成的全部附件。
 
-开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；`aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.3.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；`aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.3.1，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

@@ -1,6 +1,6 @@
 # 真实 ChatGPT 手机测试
 
-此版本 UI resource：`ui://aulos-shell/v0.3.0/home.html`。目的有两个：验证 AULOS 不再主动发送页面 context；验证 ChatGPT 是否允许模型按需调用挂载 UI 的工具。后者仍是宿主兼容性实验。
+此版本 UI resource：`ui://aulos-shell/v0.3.1/home.html`。目的有两个：验证 AULOS 不再主动发送页面 context；验证 ChatGPT 是否允许模型按需调用挂载 UI 的工具。后者仍是宿主兼容性实验。工具不可用时，应结合 [bridge 诊断](bridge-diagnostics.md) 定位声明、发现和模型暴露环节。
 
 ## 准备
 
@@ -44,7 +44,7 @@
 ## 判定与记录
 
 - **UI tool 可用**：能看到实际调用，切页后的返回值正确且新鲜。仅回答正确但没有工具调用证据，不足以证明成功。
-- **UI tool 不可用**：模型明确说无法发现／调用 `getCurrentView`。这表示该手机 host 未暴露此能力；不要改为主动 context 推送或 DOM hack。仍可明确说“查询 Calendar／News”来使用原有数据 tools。
+- **UI tool 不可用**：模型明确说无法发现／调用 `getCurrentView`。这只说明本次对话没有可用入口；需结合 bridge 证据检查 UI 初始化、工具发现、模型暴露和生命周期，不能直接判定整个手机 host 不支持。不要改为主动 context 推送或 DOM hack。仍可明确说“查询 Calendar／News”来使用原有数据 tools。
 - **没有 App 打开时**：模型不能声称已读取当前页。若旧工具残留，实际调用应失败，不返回旧页面。
 - **附件仍出现**：记录手机系统、ChatGPT 版本、测试页面、具体操作、是否已经提问以及工具调用截图。区分打开应用、切页、Refresh、模型调用四种情况，按 host-side behavior 记录。
 

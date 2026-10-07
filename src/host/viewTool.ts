@@ -19,6 +19,7 @@ export function registerViewTool(
         "Read the currently open AULOS page only when needed for a user question referring to this page. Returns view, timezone, applied newsHours/newsSource selection and settled availability; never Calendar events, article titles/URLs, weather values or clock time. Use aulos.getInformation or aulos.getShellStatus separately for authoritative data. Available only while this UI is open and the host supports UI-provided tools.",
       inputSchema: z.strictObject({}),
       outputSchema: modelContextSchema,
+      _meta: { ui: { visibility: ["model", "app"] } },
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
