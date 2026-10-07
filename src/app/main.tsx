@@ -23,6 +23,13 @@ function Shell() {
   const [now, setNow] = useState(() => new Date());
   const [count, setCount] = useState(8);
   const [dataStatus, setDataStatus] = useState<DataStatus>({});
+  const [shareStatus, setShareStatus] = useState<
+    "idle" | "sharing" | "shared" | "error"
+  >("idle");
+  const sharing = useRef(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const currentView = useRef(view);
+  currentView.current = view;
   const newsSelection = { newsHours: 24, newsSource: "" };
   const setWeatherStatus = useCallback((weather: DataStatus["weather"]) => {
     if (weather)
@@ -37,6 +44,7 @@ function Shell() {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   useEffect(() => {
     if (informationZone.current) informationZone.current.scrollTop = 0;
+    setShareStatus("idle");
   }, [view]);
   async function refresh(module: "calendar" | "news") {
     const run = ++versions.current[module];
@@ -84,6 +92,29 @@ function Shell() {
     newsSelection,
   );
   const fingerprint = JSON.stringify(semanticContext);
+  async function askAboutView() {
+    if (!host.shareViewContext || !context.ready || sharing.current) return;
+    sharing.current = true;
+    setIsSharing(true);
+    const sharedView = view;
+    setShareStatus("sharing");
+    try {
+      await host.shareViewContext(semanticContext);
+      if (alive.current && currentView.current === sharedView)
+        setShareStatus("shared");
+    } catch {
+      if (alive.current && currentView.current === sharedView)
+        setShareStatus("error");
+    } finally {
+      sharing.current = false;
+      if (alive.current) setIsSharing(false);
+    }
+  }
+  useEffect(() => {
+    if (shareStatus !== "shared") return;
+    const timer = setTimeout(() => setShareStatus("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [shareStatus]);
   useEffect(() => {
     // Local snapshot only. No model-context update, message or server request.
     host.setViewContext(JSON.parse(fingerprint));
@@ -166,36 +197,77 @@ function Shell() {
             />
           )}
         </div>
-        <button
-          className="icon-button view-toggle"
-          aria-label={view === "time_home" ? "Open Today" : "Open Time"}
-          title={view === "time_home" ? "Today" : "Time"}
-          onClick={() =>
-            setView(view === "time_home" ? "today_home" : "time_home")
-          }
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
+        <div className="header-actions">
+          {host.mode === "mcp" && (
+            <div className="share-view-control">
+              <button
+                className="icon-button share-view"
+                aria-label="Ask about this page"
+                title="Ask about this page · add page context"
+                disabled={!context.ready || isSharing}
+                onClick={() => void askAboutView()}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="22"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
+                  {shareStatus === "shared" ? (
+                    <path d="m5 12 4 4 10-10" />
+                  ) : (
+                    <>
+                      <path d="M14 4H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h2v3l4-3h6a3 3 0 0 0 3-3v-3" />
+                      <path d="M15 3h6v6m0-6-9 9" />
+                    </>
+                  )}
+                </svg>
+              </button>
+              <span className="share-view-feedback" role="status">
+                {shareStatus === "sharing"
+                  ? "Adding…"
+                  : shareStatus === "shared"
+                    ? "Page context added"
+                    : shareStatus === "error"
+                      ? "Could not add · retry"
+                      : ""}
+              </span>
+            </div>
+          )}
+          <button
+            className="icon-button view-toggle"
+            aria-label={view === "time_home" ? "Open Today" : "Open Time"}
+            title={view === "time_home" ? "Today" : "Time"}
+            onClick={() =>
+              setView(view === "time_home" ? "today_home" : "time_home")
+            }
           >
-            {view === "time_home" ? (
-              <>
-                <rect x="4" y="5" width="16" height="15" rx="3" />
-                <path d="M8 3v4m8-4v4M4 10h16m-11 4h2m2 0h2m-6 3h2" />
-              </>
-            ) : (
-              <>
-                <circle cx="12" cy="12" r="8" />
-                <path d="M12 7v5l3 2" />
-              </>
-            )}
-          </svg>
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              {view === "time_home" ? (
+                <>
+                  <rect x="4" y="5" width="16" height="15" rx="3" />
+                  <path d="M8 3v4m8-4v4M4 10h16m-11 4h2m2 0h2m-6 3h2" />
+                </>
+              ) : (
+                <>
+                  <circle cx="12" cy="12" r="8" />
+                  <path d="M12 7v5l3 2" />
+                </>
+              )}
+            </svg>
+          </button>
+        </div>
       </header>
       <div className="scene">
         <div className="mobile-information-zone" ref={informationZone}>
@@ -218,7 +290,7 @@ function Shell() {
               />
               {host.mode === "mcp" && (
                 <p className="context-status" role="status">
-                  AI reads this view on request
+                  Use the chat icon to ask about this page
                 </p>
               )}
             </>

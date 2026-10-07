@@ -1,5 +1,7 @@
 # AULOS UI 工具发现诊断
 
+历史记录：2026-10-07 v0.3.1 的真实 ChatGPT Web 成功初始化且声明 tools，但打开及明确提问后均未观察到 UI `tools/list`/`tools/call`。这限定于该次 Web 测试。v0.4.0 使用用户点击附件方案，临时 transport 诊断与 helper 已限制在开发构建，正式线上 UI 不再提供 `aulosBridgeDiagnostics()`。
+
 临时诊断资源：`ui://aulos-shell/v0.3.1/home.html`。只观察 AULOS 自己的 SDK transport，不查询 ChatGPT 内部状态、不修改 composer，也不调用 `ui/update-model-context`。
 
 ## 获取证据

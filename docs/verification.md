@@ -1,5 +1,9 @@
 # Verification
 
+## 2026-10-07 explicit page attachment
+
+v0.4.0 新增全局 MCP chat icon；四个页面只在点击时发送一个带 `openai/title` 的轻量 text attachment，不发送消息。32 项测试覆盖四种附件名称、严格数据边界、显式重新附加、host 拒绝以及原有 Calendar/News/Weather。浏览器验证 320/390/1440px 下点击四页、快照保留、零自动更新、失败重试、Standalone 无按钮。手机真实附件名称仍需刷新插件后实测。临时 bridge diagnostics 已限制为开发构建。
+
 ## 2026-10-07 bridge diagnostics
 
 临时 v0.3.1 UI 在 AULOS 自己的 transport 内记录初始化、页面工具发现和调用；`getCurrentView` 显式声明 `visibility: ["model", "app"]`。新增真实 SDK 测试覆盖协议链路、数据过滤、日志容量和日志异常隔离；browser information 验证实际 iframe 中的诊断快照。自动测试为 30 项。诊断 helper 不发送 model context，不记录业务数据。

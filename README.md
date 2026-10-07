@@ -27,13 +27,15 @@ SIGNAL_FEED_URL=<现有 Signal Feed 服务的真实 base URL 或 /api/feed URL>
 
 ### UI → AI 状态
 
-AULOS 不再调用 `App.updateModelContext` 或发送 `ui/update-model-context`。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
+AULOS 只在用户点击顶部全局 **Ask about this page** 对话 icon 时调用 `App.updateModelContext`。四个页面均可使用，点击区域 44px；Standalone 不显示。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
 
 打开的 MCP UI 注册一个只读 **UI 内工具** `aulos.getCurrentView`（不是新的 server 数据 tool）。宿主在用户提问时可按需调用它，返回当前 view/title、timezone、已应用 RSS `newsHours`/`newsSource` 与已确定的 availability；尚未确定的 availability 省略。不包含完整数据、事件／文章标题、URL、天气值、坐标或 HH:mm。轻量 fingerprint 只用于减少本地 snapshot 更新，不向模型发送。Standalone 不注册模型工具。
 
-**UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。** 模型需要当前页面时，先调用 UI 提供的 `aulos.getCurrentView`；再按需通过 `aulos.getInformation(module="calendar", timeZone=...)` 获取完整有效 90 天日程，或 `aulos.getInformation(module="news", hours=..., source=...)` 获取完整 relevant RSS 集合。天气／地点使用 `aulos.getShellStatus`。原有两个 server tools 的名称与参数不变。
+点击 icon 只添加一个可移除的轻量页面附件，不自动发送消息、不调用数据 tool。附件名通过 text block 的 `_meta["openai/title"]` 设置为 `AULOS · Time / Today / Calendar / News`；只含 view、title、timezone、RSS selection 和 availability。成功后短暂显示勾选与 `Page context added`，失败显示重试提示。附件是点击时的快照：切页不自动更新，再次点击替换同一 UI 实例此前的 context，用户移除后也可重新点击附加相同页面。
 
-这是 MCP Apps UI tool 的宿主兼容性验证。SDK 支持 UI tool 的 discovery/call，但真实 ChatGPT 手机是否向模型暴露该工具仍需实测；不支持时不能猜当前页，可明确询问用户后调用现有数据 tool。UI 的刷新仍通过既有 server tools 获取数据；其工具结果及 composer 附件呈现由 host 控制，停止 context 推送不保证所有附件都消失。没有任何 ChatGPT DOM/CSS/composer hack。UI resource 更新为 `ui://aulos-shell/v0.3.1/home.html`，需 Refresh Plugin 并重新打开。
+**UI context = navigation / selection；MCP tool = authoritative data retrieval。** 用户随后输入并发送问题，模型按附件中的 timezone／selection 按需调用 `aulos.getInformation` 读取完整有效 90 天日程或完整 relevant RSS；天气／地点使用 `aulos.getShellStatus`。没有附件时，根据明确问题或询问用户，不能猜当前页面。原有两个 server tools 的名称与参数不变。
+
+UI 内 `getCurrentView` 仍可供支持其 discovery 的 host 按需调用，但不作为 ChatGPT 的必要依赖。2026-10-07 实机 Web 初始化成功但未请求 UI `tools/list`；显式附件方案避开此依赖。附件标题的真实手机呈现仍需实测。UI Refresh 使用原有数据工具，其结果呈现仍由 host 控制。没有 ChatGPT DOM/CSS/composer hack。
 
 ### 手工验证
 
@@ -118,7 +120,7 @@ pnpm verify:information
 
 Mobile 将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.3.1/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。此版本含临时本地 bridge 诊断，可通过 AULOS iframe 的 `aulosBridgeDiagnostics()` 读取工具声明、发现和调用记录；不包含业务数据，也不推送 model context。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
+UI resource 已更新为 `ui://aulos-shell/v0.4.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 

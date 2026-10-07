@@ -172,11 +172,17 @@ bridge.oncalltool = async (params) => {
 };
 let viewReads = 0;
 let contextUpdates = 0;
+let sharedContext: unknown = null;
+let userMessages = 0;
+bridge.onmessage = async () => {
+  userMessages++;
+  return {};
+};
 bridge.onupdatemodelcontext = async (params) => {
+  contextUpdates++;
   if (options.get("contextError") === "1")
     throw new Error("Synthetic context rejection");
-  void params;
-  contextUpdates++;
+  sharedContext = params;
   return {};
 };
 bridge.oninitialized = async () => {
@@ -204,6 +210,8 @@ Object.assign(window, {
     return result.structuredContent;
   },
   aulosContextUpdates: () => contextUpdates,
+  aulosSharedContext: () => sharedContext,
+  aulosUserMessages: () => userMessages,
   aulosDebugState: () =>
     (
       iframe.contentWindow as

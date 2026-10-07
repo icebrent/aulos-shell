@@ -174,6 +174,59 @@ try {
       dataStatus: { news: "available" },
     });
     expect((await debug())?.news.news).toHaveLength(18);
+    const manualUpdates = await updates();
+    const shared = () =>
+      page.evaluate(() =>
+        (
+          window as unknown as {
+            aulosSharedContext: () => {
+              content: { text: string; _meta: Record<string, string> }[];
+            };
+          }
+        ).aulosSharedContext(),
+      );
+    const ask = frame.getByRole("button", { name: "Ask about this page" });
+    await ask.click();
+    await expect(frame.locator(".share-view-feedback")).toHaveText(
+      "Page context added",
+    );
+    expect(await updates()).toBe(manualUpdates + 1);
+    expect((await shared()).content).toHaveLength(1);
+    expect((await shared()).content[0]._meta["openai/title"]).toBe(
+      "AULOS · News",
+    );
+    expect(JSON.parse((await shared()).content[0].text)).toEqual(
+      await current(),
+    );
+    const newsAttachment = await shared();
+    await frame.getByRole("button", { name: "Open Time" }).click();
+    expect(await shared()).toEqual(newsAttachment); // Click-time snapshot survives navigation.
+    await ask.click();
+    await expect
+      .poll(async () => (await shared()).content[0]._meta["openai/title"])
+      .toBe("AULOS · Time");
+    await frame.getByRole("button", { name: "Open Today" }).click();
+    await ask.click();
+    await expect
+      .poll(async () => (await shared()).content[0]._meta["openai/title"])
+      .toBe("AULOS · Today");
+    await frame.getByRole("button", { name: /Calendar/ }).click();
+    await ask.click();
+    await expect
+      .poll(async () => (await shared()).content[0]._meta["openai/title"])
+      .toBe("AULOS · Calendar");
+    expect(await updates()).toBe(manualUpdates + 4);
+    await page.clock.fastForward(61000);
+    expect(await updates()).toBe(manualUpdates + 4);
+    expect(
+      await page.evaluate(() =>
+        (
+          window as unknown as { aulosUserMessages: () => number }
+        ).aulosUserMessages(),
+      ),
+    ).toBe(0);
+    await frame.getByRole("button", { name: "Back to Today" }).click();
+    await frame.getByRole("button", { name: /News/ }).click();
     expect((await debug())?.news.news[0]).toHaveProperty("priority", "high");
     const newsUpdates = await updates();
     await frame.getByRole("button", { name: /More/ }).click();
@@ -264,11 +317,32 @@ try {
   );
   await rejectedFrame.getByRole("button", { name: "Open Today" }).click();
   await expect(rejectedFrame.locator(".context-status")).toContainText(
-    "AI reads this view on request",
+    "Use the chat icon to ask about this page",
   );
   await expect(rejectedFrame.locator(".summary-card").last()).toContainText(
     "18",
   );
+  await rejectedFrame
+    .getByRole("button", { name: "Ask about this page" })
+    .click();
+  await expect(rejectedFrame.locator(".share-view-feedback")).toHaveText(
+    "Could not add · retry",
+  );
+  await expect(
+    rejectedFrame.getByRole("button", { name: "Ask about this page" }),
+  ).toBeEnabled();
+  await rejectedFrame
+    .getByRole("button", { name: "Ask about this page" })
+    .click();
+  await expect
+    .poll(() =>
+      rejected.evaluate(() =>
+        (
+          window as unknown as { aulosContextUpdates: () => number }
+        ).aulosContextUpdates(),
+      ),
+    )
+    .toBe(2);
   await rejected.close();
   const standalone = await browser.newPage({
     viewport: { width: 320, height: 900 },
@@ -288,6 +362,9 @@ try {
     }),
   );
   await standalone.goto(base);
+  await expect(
+    standalone.getByRole("button", { name: "Ask about this page" }),
+  ).toHaveCount(0);
   await standalone.getByRole("button", { name: "Open Today" }).click();
   await expect(standalone.locator(".summary-card").first()).toContainText(
     "Not configured",
@@ -314,7 +391,7 @@ try {
   await standalone.close();
   expect(errors).toEqual([]);
   console.log(
-    "Information browser checks passed: 320/390/1440px, four explicit views read on demand, zero automatic model context updates, separate UI debug state, UI-only More, long titles, independent source failure.",
+    "Information browser checks passed: 320/390/1440px, four titled click-only attachments, no messages or automatic context updates, snapshot retention, retry, standalone isolation, More and source failures.",
   );
 } finally {
   await browser.close();

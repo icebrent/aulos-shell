@@ -1,4 +1,5 @@
 import { registerViewTool } from "./viewTool";
+import { shareView } from "./shareView";
 import {
   modelContextSchema,
   type AulosModelContext,
@@ -23,15 +24,18 @@ export function mcpHost(): HostAdapter {
   new OpenAIExtensions(app);
   let currentView: AulosModelContext | null = null;
   registerViewTool(app, () => currentView);
-  const transport = new DiagnosticTransport(
-    new PostMessageTransport(window.parent, window.parent),
-    (entry) => console.info("[AULOS bridge]", JSON.stringify(entry)),
-  );
-  const diagnostics = () => transport.snapshot();
+  const baseTransport = new PostMessageTransport(window.parent, window.parent);
+  const transport = import.meta.env.DEV
+    ? new DiagnosticTransport(baseTransport, (entry) =>
+        console.info("[AULOS bridge]", JSON.stringify(entry)),
+      )
+    : baseTransport;
+  const diagnostics = () => (transport as DiagnosticTransport).snapshot();
   const diagnosticWindow = window as Window & {
     aulosBridgeDiagnostics?: typeof diagnostics;
   };
-  diagnosticWindow.aulosBridgeDiagnostics = diagnostics;
+  if (import.meta.env.DEV)
+    diagnosticWindow.aulosBridgeDiagnostics = diagnostics;
   let snapshot: HostSnapshot = {
     ready: false,
     message: "Connecting to your host…",
@@ -175,10 +179,17 @@ export function mcpHost(): HostAdapter {
     setViewContext(state) {
       currentView = modelContextSchema.parse(state);
     },
+    async shareViewContext(state) {
+      if (!snapshot.ready || disposed) throw new Error("Bridge is not ready.");
+      await shareView(app, state);
+    },
     dispose() {
       disposed = true;
       currentView = null;
-      if (diagnosticWindow.aulosBridgeDiagnostics === diagnostics)
+      if (
+        import.meta.env.DEV &&
+        diagnosticWindow.aulosBridgeDiagnostics === diagnostics
+      )
         delete diagnosticWindow.aulosBridgeDiagnostics;
       listeners.clear();
       pet.dispose();

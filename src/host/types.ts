@@ -26,5 +26,6 @@ export interface HostAdapter {
   weatherRequest?(input: StatusInput): Promise<ShellStatus>;
   informationRequest(input: InformationInput): Promise<Information>;
   setViewContext(state: AulosModelContext): void;
+  shareViewContext?(state: AulosModelContext): Promise<void>;
   dispose(): void;
 }

@@ -13,6 +13,28 @@
   background: transparent;
   color: var(--muted);
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.share-view-control {
+  position: relative;
+}
+.share-view-feedback {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  width: max-content;
+  max-width: 180px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.share-view:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .information {
   position: relative;
   z-index: 3;
