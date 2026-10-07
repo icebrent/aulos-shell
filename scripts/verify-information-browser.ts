@@ -105,7 +105,11 @@ try {
     await expect.poll(async () => (await current())?.view).toBe("today_home");
     const todayUpdates = await updates();
     await frame.getByRole("button", { name: /Calendar/ }).click();
-    await expect(frame.locator(".information-list li")).toHaveCount(8);
+    const calendarFirst =
+      (await frame.locator(".event").first().textContent()) ?? "";
+    await expect(
+      frame.getByRole("button", { name: "Next", exact: true }),
+    ).toBeEnabled();
     const calendarRow = await frame
       .locator(".event")
       .first()
@@ -141,8 +145,10 @@ try {
     expect(calendarUpdates).toBe(todayUpdates);
     expect(calendarUpdates).toBe(0);
     expect((await debug())?.calendar.events).toHaveLength(20);
-    await frame.getByRole("button", { name: /More/ }).click();
-    await expect(frame.locator(".information-list li")).toHaveCount(16);
+    await frame.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(frame.locator(".event").first()).not.toHaveText(calendarFirst);
+    await frame.getByRole("button", { name: "Previous", exact: true }).click();
+    await expect(frame.locator(".event").first()).toHaveText(calendarFirst);
     expect(await updates()).toBe(calendarUpdates);
     expect((await debug())?.calendar.events).toHaveLength(20);
     await page.screenshot({
@@ -151,7 +157,7 @@ try {
     });
     await frame.getByRole("button", { name: "Back to Today" }).click();
     await frame.getByRole("button", { name: /News/ }).click();
-    await expect(frame.locator(".information-list li")).toHaveCount(6);
+    await expect(frame.locator(".news-item").first()).toBeVisible();
     await expect(
       frame.locator(".information select, .information input, .feed-filters"),
     ).toHaveCount(0);
@@ -229,8 +235,10 @@ try {
     await frame.getByRole("button", { name: /News/ }).click();
     expect((await debug())?.news.news[0]).toHaveProperty("priority", "high");
     const newsUpdates = await updates();
-    await frame.getByRole("button", { name: /More/ }).click();
-    await expect(frame.locator(".information-list li")).toHaveCount(12);
+    const newsFirst =
+      (await frame.locator(".news-item").first().textContent()) ?? "";
+    await frame.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(frame.locator(".news-item").first()).not.toHaveText(newsFirst);
     expect(await updates()).toBe(newsUpdates);
     await frame.getByRole("button", { name: "Refresh", exact: true }).click();
     await expect(frame.locator(".information .text-button")).toBeEnabled();
@@ -391,7 +399,7 @@ try {
   await standalone.close();
   expect(errors).toEqual([]);
   console.log(
-    "Information browser checks passed: 320/390/1440px, four titled click-only attachments, no messages or automatic context updates, snapshot retention, retry, standalone isolation, More and source failures.",
+    "Information browser checks passed: 320/390/1440px, four titled click-only attachments, no messages or automatic context updates, snapshot retention, retry, standalone isolation, pagination and source failures.",
   );
 } finally {
   await browser.close();

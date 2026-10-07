@@ -116,6 +116,13 @@ bridge.oncalltool = async (params) => {
                 : "Long product name ".repeat(20),
           price: index === 2 ? "约 ¥174" : "",
         }));
+        if (options.get("shoppingMany") === "1") {
+          const sample = data.items;
+          data.items = Array.from({ length: 36 }, (_, index) => ({
+            ...sample[index % sample.length],
+            name: `Item ${index}: ${sample[index % sample.length].name}`,
+          }));
+        }
         data.count = data.items.length;
       }
       return { content: [], structuredContent: data };

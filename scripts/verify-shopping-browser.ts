@@ -30,7 +30,9 @@ try {
     });
     await frame.getByRole("button", { name: /Shopping/ }).click();
     await expect(frame.locator(".shopping-list li")).toHaveCount(6);
-    await expect(frame.getByRole("combobox", { name: "分类" })).toHaveValue("");
+    await expect(frame.getByRole("combobox", { name: "Category" })).toHaveValue(
+      "",
+    );
     const calls = () =>
       page.evaluate(
         () =>
@@ -47,13 +49,17 @@ try {
         ).aulosContextUpdates(),
       );
     const before = await calls();
-    await frame.getByRole("combobox", { name: "分类" }).selectOption("数码");
+    await frame
+      .getByRole("combobox", { name: "Category" })
+      .selectOption("数码");
     await expect(frame.locator(".shopping-list li")).toHaveCount(1);
     await expect(frame.locator(".shopping-list li")).toContainText(
       "Apple Watch SE",
     );
-    await expect(frame.locator('[aria-label="价格"]')).toHaveText("—");
-    await frame.getByRole("combobox", { name: "分类" }).selectOption("骑行");
+    await expect(frame.locator('[aria-label="Price"]')).toHaveText("—");
+    await frame
+      .getByRole("combobox", { name: "Category" })
+      .selectOption("骑行");
     await expect(frame.locator(".shopping-list li")).toContainText("约 ¥174");
     expect(await calls()).toBe(before);
     expect(await updates()).toBe(0);
@@ -92,7 +98,7 @@ try {
     await frame.getByRole("button", { name: "Refresh", exact: true }).click();
     await expect(frame.locator(".shopping-list li")).toHaveCount(1);
     expect(await updates()).toBe(1);
-    await frame.getByRole("combobox", { name: "分类" }).selectOption("");
+    await frame.getByRole("combobox", { name: "Category" }).selectOption("");
     await expect(frame.locator(".shopping-list li")).toHaveCount(6);
     expect(
       await frame
@@ -108,7 +114,9 @@ try {
     ).toBe(false);
     await frame.getByRole("button", { name: "Back to Today" }).click();
     await frame.getByRole("button", { name: /Shopping/ }).click();
-    await expect(frame.getByRole("combobox", { name: "分类" })).toHaveValue("");
+    await expect(frame.getByRole("combobox", { name: "Category" })).toHaveValue(
+      "",
+    );
     await frame.getByRole("button", { name: "Open Time" }).click();
     await expect(frame.locator(".clock")).toBeVisible();
     for (const [option, text] of [

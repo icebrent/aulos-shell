@@ -90,7 +90,7 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 
 ## Today information (2026-10-07)
 
-共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和 More 均不推送到模型。
+共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和分页 均不推送到模型。
 
 `src/host/viewTool.ts` 使用 MCP Apps `App.registerTool` 注册 UI 内的 `aulos.getCurrentView`，初始化声明 `tools` capability。宿主按需通过 `tools/list` 与 `tools/call` discovery/read。工具每次读最新本地状态，不访问 Calendar/RSS/weather 数据、不触发刷新；未初始化或卸载后不返回旧 snapshot。页面已知而 availability 未确定时，仍返回页面身份，省略未确定 status。UI 状态不会复制到 stateless server，也不引入共享跨用户 snapshot。
 

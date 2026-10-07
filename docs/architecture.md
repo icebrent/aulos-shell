@@ -22,6 +22,12 @@ docs                       调查、迁移、部署、验证记录
 plugin.json / mcp.json      portable plugin 与 remote 配置模板
 ```
 
+## Detail pagination
+
+Today 三张卡片仅显示标题和一个核心数量。Calendar / News / Shopping 详情通过 `PagedList` 共享按可用高度计算的分页，Previous / Next 不增加列表高度、不请求 server，也不发送 context。ResizeObserver 同时观察列表容器和 CSS 行高 probe，以应对 viewport 与 rem 大小变化。完整数据仍保留在 UI state 和数据 tools 中。Shopping 每条为分类／名称／价格单行，长文本省略显示，Category / All 等界面文案为英文，Sheet 数据保留原文。
+
+`detail-page` 解除 Time / Today 使用的 46dvh 分界，隐藏装饰桌宠和重复 context 提示，详情使用 header 与底部留白之间的空间，不纵向滚动。MCP 手机详情沿用现有 MCP 的 112px + bottom safe inset 留白；Standalone 使用自身 safe area。此留白不代表真实 native composer 高度，也不能保证宿主聊天浮层不覆盖列表。极短 viewport 无法容纳一条时提示 More space needed，不截断数据或请求新数据。
+
 ## Two build targets, one UI
 
 Vite 构建 standalone，`__MCP_MODE__=false`。esbuild 使用同一 React entry 构建 MCP HTML，`__MCP_MODE__=true`，JS/CSS 和 pet PNG 全部内嵌。resource 返回 `text/html;profile=mcp-app`，没有嵌套 iframe、CDN 字体或外部脚本路径。背景来自 CSS 细线与轨道，不需要背景图片。
@@ -78,7 +84,7 @@ Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%
 
 ## Today information (2026-10-07)
 
-共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和 More 均不推送到模型。
+共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和分页 均不推送到模型。
 
 `src/host/viewTool.ts` 使用 MCP Apps `App.registerTool` 注册 UI 内的 `aulos.getCurrentView`，初始化声明 `tools` capability。宿主按需通过 `tools/list` 与 `tools/call` discovery/read。工具每次读最新本地状态，不访问 Calendar/RSS/weather 数据、不触发刷新；未初始化或卸载后不返回旧 snapshot。页面已知而 availability 未确定时，仍返回页面身份，省略未确定 status。UI 状态不会复制到 stateless server，也不引入共享跨用户 snapshot。
 

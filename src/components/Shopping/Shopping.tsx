@@ -1,3 +1,4 @@
+import { PagedList } from "../Information/PagedList";
 import type { ShoppingData } from "../../shared/shopping";
 
 export function shoppingStatus(data: ShoppingData) {
@@ -25,13 +26,13 @@ export function ShoppingCard({
       {data.status === "available" ? (
         <>
           <span className="radar-count">
-            <strong>{data.count}</strong> items
-          </span>
-          <span
-            className="card-note shopping-categories"
-            title={data.categories.join(" · ")}
-          >
-            {data.count === 0 ? "No items" : data.categories.join(" · ")}
+            {data.count === 0 ? (
+              "No items"
+            ) : (
+              <>
+                <strong>{data.count}</strong> items
+              </>
+            )}
           </span>
         </>
       ) : (
@@ -59,13 +60,13 @@ export function ShoppingDetail({
     <>
       <div className="detail-controls shopping-controls">
         <label className="shopping-filter">
-          分类
+          Category
           <select
-            aria-label="分类"
+            aria-label="Category"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
           >
-            <option value="">全部</option>
+            <option value="">All</option>
             {data.categories.map((value) => (
               <option key={value} value={value}>
                 {value}
@@ -85,20 +86,31 @@ export function ShoppingDetail({
       {data.status === "available" && items.length === 0 && (
         <p className="card-note">No items</p>
       )}
-      <ul
-        className="information-list shopping-list"
-        aria-label="Shopping items"
-      >
-        {items.map((item, index) => (
+      <PagedList
+        items={items}
+        className="shopping-list"
+        label="Shopping items"
+        resetKey={category}
+        renderItem={(item, index) => (
           <li key={index}>
-            <span className="card-note" aria-label="分类">
+            <span
+              className="card-note shopping-category"
+              aria-label="Category"
+              title={item.category}
+            >
               {item.category || "—"}
             </span>
-            <h2 aria-label="名称">{item.name}</h2>
-            <span aria-label="价格">{item.price || "—"}</span>
+            <h2 title={item.name}>{item.name}</h2>
+            <span
+              className="shopping-price"
+              aria-label="Price"
+              title={item.price || "—"}
+            >
+              {item.price || "—"}
+            </span>
           </li>
-        ))}
-      </ul>
+        )}
+      />
     </>
   );
 }

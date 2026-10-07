@@ -20,6 +20,7 @@
     "verify:browser": "tsx scripts/verify-browser.ts",
     "verify:information": "tsx scripts/verify-information-browser.ts",
     "verify:shopping": "tsx scripts/verify-shopping-browser.ts",
+    "verify:pagination": "tsx scripts/verify-detail-pagination.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

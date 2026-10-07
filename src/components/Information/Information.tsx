@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { PagedList } from "./PagedList";
 import type { ShoppingData } from "../../shared/shopping";
 import { ShoppingCard, ShoppingDetail } from "../Shopping/Shopping";
 import {
@@ -17,8 +18,6 @@ export function Information({
   now,
   timeZone,
   refresh,
-  count,
-  setCount,
   shopping,
   shoppingCategory,
   setShoppingCategory,
@@ -31,8 +30,6 @@ export function Information({
   now: Date;
   timeZone: string;
   refresh: (module: "calendar" | "news") => void;
-  count: number;
-  setCount: Dispatch<SetStateAction<number>>;
   shopping: ShoppingData;
   shoppingCategory: string;
   setShoppingCategory: (value: string) => void;
@@ -65,7 +62,10 @@ export function Information({
   );
   const total = calendarView ? events.length : news.news.length;
   return (
-    <section className="information" aria-label="Today information">
+    <section
+      className={`information ${view === "today_home" ? "" : "detail-information"}`}
+      aria-label="Today information"
+    >
       <div className="information-heading">
         <h1>
           {view === "today_home"
@@ -92,7 +92,6 @@ export function Information({
           <button
             className="summary-card"
             onClick={() => {
-              setCount(8);
               setView("calendar_detail");
             }}
           >
@@ -104,12 +103,6 @@ export function Information({
                 <span className="radar-count">
                   <strong>{summary.thisWeek}</strong> this week
                 </span>
-                <span>{summary.thisMonth} this month</span>
-                <span className="card-note">
-                  {summary.nextDays === null
-                    ? "No upcoming events"
-                    : `Next · ${remaining(summary.nextDays)}`}
-                </span>
               </>
             ) : (
               <span role="status">{status(calendar)}</span>
@@ -118,7 +111,6 @@ export function Information({
           <button
             className="summary-card"
             onClick={() => {
-              setCount(6);
               setView("rss_detail");
             }}
           >
@@ -129,13 +121,6 @@ export function Information({
               <>
                 <span className="radar-count">
                   <strong>{news.summary.relevant ?? 0}</strong> relevant
-                </span>
-                <span>
-                  {news.summary.total} recent · {news.summary.important ?? 0}{" "}
-                  high priority
-                </span>
-                <span className="card-note top-news">
-                  {news.news[0]?.title ?? "No relevant news"}
                 </span>
               </>
             ) : (
@@ -185,82 +170,85 @@ export function Information({
                 : "No relevant news in this window."}
             </p>
           )}
-          <ul className="information-list">
-            {calendarView
-              ? events.slice(0, count).map((event) => (
-                  <li
-                    key={event.id}
-                    className={`event ${urgency(event, now, timeZone)}`}
+          {calendarView ? (
+            <PagedList
+              items={events}
+              label="Calendar events"
+              resetKey={calendar.generatedAt}
+              renderItem={(event) => (
+                <li
+                  key={event.id}
+                  className={`event ${urgency(event, now, timeZone)}`}
+                >
+                  <time
+                    className="event-date"
+                    dateTime={event.start}
+                    title={
+                      event.allDay
+                        ? event.start
+                        : dateKey(new Date(event.start), timeZone)
+                    }
                   >
-                    <time
-                      className="event-date"
-                      dateTime={event.start}
-                      title={
-                        event.allDay
-                          ? event.start
-                          : dateKey(new Date(event.start), timeZone)
-                      }
-                    >
-                      {eventDate(event.start, event.allDay)}
-                    </time>
-                    <h2 title={event.title}>{event.title}</h2>
-                    <span
-                      className="event-time card-note"
-                      title={
-                        event.allDay
-                          ? "All day"
-                          : eventTime(event.start, event.end)
-                      }
-                    >
-                      {event.allDay
+                    {eventDate(event.start, event.allDay)}
+                  </time>
+                  <h2 title={event.title}>{event.title}</h2>
+                  <span
+                    className="event-time card-note"
+                    title={
+                      event.allDay
                         ? "All day"
-                        : eventTime(event.start, event.end)}
+                        : eventTime(event.start, event.end)
+                    }
+                  >
+                    {event.allDay
+                      ? "All day"
+                      : eventTime(event.start, event.end)}
+                  </span>
+                  <span className="countdown">
+                    {remaining(daysAway(event, now, timeZone))}
+                  </span>
+                </li>
+              )}
+            />
+          ) : (
+            <PagedList
+              items={news.news}
+              className="news-list"
+              label="News articles"
+              resetKey={news.generatedAt}
+              renderItem={(item) => (
+                <li key={item.id} className="news-item">
+                  <div className="item-meta">
+                    <span className="news-source" title={item.source}>
+                      {item.source}
                     </span>
-                    <span className="countdown">
-                      {remaining(daysAway(event, now, timeZone))}
-                    </span>
-                  </li>
-                ))
-              : news.news.slice(0, count).map((item) => (
-                  <li key={item.id} className="news-item">
-                    <div className="item-meta">
-                      <span className="news-source" title={item.source}>
-                        {item.source}
-                      </span>
-                      <time dateTime={item.publishedAt}>
-                        {new Intl.DateTimeFormat("en", {
-                          timeZone,
-                          month: "short",
-                          day: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hourCycle: "h23",
-                        }).format(new Date(item.publishedAt))}
-                      </time>
-                    </div>
-                    <h2 title={item.title}>
-                      {item.url ? (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {item.title} <span aria-hidden="true">↗</span>
-                        </a>
-                      ) : (
-                        item.title
-                      )}
-                    </h2>
-                  </li>
-                ))}
-          </ul>
-          {total > count && (
-            <button
-              className="more-button"
-              onClick={() => setCount((n) => n + (calendarView ? 8 : 6))}
-            >
-              More · {total - count} remaining
-            </button>
+                    <time dateTime={item.publishedAt}>
+                      {new Intl.DateTimeFormat("en", {
+                        timeZone,
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hourCycle: "h23",
+                      }).format(new Date(item.publishedAt))}
+                    </time>
+                  </div>
+                  <h2 title={item.title}>
+                    {item.url ? (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {item.title} <span aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      item.title
+                    )}
+                  </h2>
+                </li>
+              )}
+            />
           )}
         </>
       )}

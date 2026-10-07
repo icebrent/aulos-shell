@@ -8,9 +8,9 @@
 
 页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar、News 或 Shopping detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
 
-Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。摘要显示本周剩余事件数（周一至周日）、本月剩余事件数和下一事件的日历天数；以浏览器 timezone 计算。详情默认 8 条，More 每次增加 8 条。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在 UI 数据与无障碍文本。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
+Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。Today 卡片仅两行：Calendar 与本周剩余事件数（周一至周日），以浏览器 timezone 计算。详情按可用高度限制每页行数，通过 Previous / Next 翻页。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在 UI 数据与无障碍文本。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
 
-RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`，对应参考项目 `signal-feed/app/main.py` 和 `app/models.py`。没有复制抓取 backend。News 页面固定显示最近 24 小时，不提供窗口或来源筛选控件。每条仅显示来源／发布时间和单行标题，超宽标题使用省略号，移除第三行 topic／priority。后端 MCP 信息 tool 仍支持可选 hours/source 查询参数，topic／priority 仍用于排序及 MCP tool 数据。规则位于 [`src/server/news-rules.json`](src/server/news-rules.json)，可调整 topic/keywords/boost、ignore penalty、excludeKeywords、sourcePriority 和分数阈值。服务端执行时间窗口校验、URL/ID 去重、主题/ignore 粗筛和 score 排序，只返回 relevant 条目。详情默认 6 条，More 每次增加 6 条；部分来源失败保留可用结果。
+RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`，对应参考项目 `signal-feed/app/main.py` 和 `app/models.py`。没有复制抓取 backend。News 页面固定显示最近 24 小时，不提供窗口或来源筛选控件。每条仅显示来源／发布时间和单行标题，超宽标题使用省略号，移除第三行 topic／priority。后端 MCP 信息 tool 仍支持可选 hours/source 查询参数，topic／priority 仍用于排序及 MCP tool 数据。规则位于 [`src/server/news-rules.json`](src/server/news-rules.json)，可调整 topic/keywords/boost、ignore penalty、excludeKeywords、sourcePriority 和分数阈值。服务端执行时间窗口校验、URL/ID 去重、主题/ignore 粗筛和 score 排序，只返回 relevant 条目。详情按可用高度分页；部分来源失败保留可用结果。
 
 ### 环境变量
 
@@ -28,7 +28,7 @@ SHOPPING_SHEET_URL=<已部署 Google Apps Script GET Web App URL>
 
 ### UI → AI 状态
 
-AULOS 只在用户点击顶部全局 **Ask about this page** 对话 icon 时调用 `App.updateModelContext`。五个页面均可使用，点击区域 44px；Standalone 不显示。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
+AULOS 只在用户点击顶部全局 **Ask about this page** 对话 icon 时调用 `App.updateModelContext`。五个页面均可使用，点击区域 44px；Standalone 不显示。初始化、切页、Refresh、分页、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
 
 打开的 MCP UI 注册一个只读 **UI 内工具** `aulos.getCurrentView`（不是新的 server 数据 tool）。宿主在用户提问时可按需调用它，返回当前 view/title、timezone、已应用 RSS `newsHours`/`newsSource` 与已确定的 availability；Shopping detail 则携带 shoppingCategory；尚未确定的 availability 省略。不包含完整数据、事件／文章标题、URL、天气值、坐标或 HH:mm。轻量 fingerprint 只用于减少本地 snapshot 更新，不向模型发送。Standalone 不注册模型工具。
 
@@ -40,7 +40,7 @@ UI 内 `getCurrentView` 仍可供支持其 discovery 的 host 按需调用，但
 
 ### 手工验证
 
-1. 配置三个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、Calendar 和 News 的 More。
+1. 配置三个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、三个详情页的 Previous / Next。
 2. 检查 News 使用最近 24 小时、没有筛选框或第三行 priority；编辑 `news-rules.json` 后重启 dev，验证排序及 relevant 数变化。移除 Calendar 配置或让 RSS 地址不可达，确认另一个卡片和 Time 仍工作。
 3. 检查浏览器 Network response、localStorage、`dist` 和 `generated/app.html` 不包含私人 ICS 地址；MCP iframe 通过 host tool 调用，不直接访问外部服务。
 4. 本地 `/__host?information=1&mobile=1` 是 synthetic fixture（20 events / 18 relevant）。`await aulosCurrentView()` 会通过真实 AppBridge 调用 UI 内工具；`await aulosAppTools()` 验证工具 discovery；`aulosPageReads()` 为主动读取次数；`aulosContextUpdates()` 始终为 0。`aulosDebugState()` 独立查看完整 UI state，仅开发环境可用。
@@ -54,7 +54,7 @@ UI 内 `getCurrentView` 仍可供支持其 discovery 的 host 按需调用，但
 
 服务端要求顶层 `ok=true`；非法 JSON、HTTP/fetch 失败或 `ok=false` 显示 Unavailable，未配置显示 Not configured。非数组 items 归为空列表；非对象、缺少有效商品名称的 row 丢弃；其他非法字段归为空字符串。count 使用有效 items.length；分类保留 API 中有效顺序、去重并补齐有效商品中的分类，移除没有商品的分类。
 
-Today 只显示数量与分类（最多两行），不显示商品。点击进入列表详情，字段为分类、名称、价格；空价格显示 `—`。分类选项来自 normalized API categories，默认“全部”；筛选只对已获取 items 做精确匹配，不发请求。Refresh 重新读取数据；所选分类消失时回到全部。空列表显示 No items。Shopping 失败不影响 Calendar、News 或 Time。手机沿用现有信息区内部滚动。
+Today 卡片仅两行：Shopping 与数量（空列表显示 No items），不显示分类或商品。详情每个商品仅一行：分类、名称、价格；长名称及过长分类／价格省略显示，完整值保留在 UI 数据、title 和无障碍文本中，空价格显示 `—`。界面使用英文 Category / All / Refresh，Sheet 数据保留原文。分类选项来自 normalized API categories，默认 All；筛选只对已获取 items 做精确匹配，不发请求。Refresh 重新读取数据；所选分类消失时回到全部。空列表显示 No items。Shopping 失败不影响 Calendar、News 或 Time。三个详情页使用可用 viewport 高度，按实际列表空间和 CSS 行高计算页容量，通过 Previous / Next 翻页，不纵向滚动；分类改变后回到第一页。Time / Today 保留原有分区布局。详情隐藏桌宠和重复的 context 提示，MCP 手机模式沿用现有 112px + 底部 safe inset 的留白，Standalone 只使用系统安全区。宿主聊天浮层仍可能覆盖内容，真实手机尺寸需实测。
 
 现有 Ask about this page 按钮也支持 Shopping，附件包含 `view: shopping_detail`、`title: Shopping`、`shoppingCategory` 与已确定的 availability；继续保持轻量导航 context，不附加商品列表或价格。切页、筛选和 Refresh 不自动调用 updateModelContext。模型可按需通过 `aulos.getShopping` 读取完整清单。与日程一样，隐藏 endpoint 不等于保护返回内容：现有无认证 API/MCP 访问边界适用于 Shopping 数据。
 
@@ -69,6 +69,8 @@ Today 只显示数量与分类（最多两行），不显示商品。点击进�
 - Host 与 server：`src/host/types.ts`、`src/host/standaloneHost.ts`、`src/host/mcpHost.ts`、`src/host/viewTool.ts`、`src/server/mcp.ts`、`src/server/information.ts`（仅给现有读取 helper 添加默认行为不变的 redirect 参数）。
 - 开发与回归：`scripts/dev.ts`、`scripts/test-host.ts`、`scripts/verify-mcp.ts`、`scripts/verify-serverless.ts`、`scripts/verify-information-browser.ts`、`tests/information-mcp.test.ts`、`tests/weather.test.ts`（后两者仅更新 tool 数量断言）。
 - 配置／文档：`.env.example`、`vercel.json`、`package.json`、`README.md`。
+
+`pnpm.cmd verify:pagination` 覆盖 320px 手机、较短屏幕、横屏和桌面，验证完整分页遍历、尺寸／字体变化后的容量计算、无纵向滚动及翻页无请求／无自动 context 更新。
 
 ## 本地运行
 
@@ -118,6 +120,7 @@ pnpm verify:mcp
 pnpm verify:browser
 pnpm verify:information
 pnpm verify:shopping
+pnpm verify:pagination
 ```
 
 浏览器 smoke 默认使用本机 Microsoft Edge headless；截图保存到忽略的 `test-results/`。天气测试为 synthetic fixture，不代表当时真实天气。`pnpm preview` 仅预览构建后的静态 UI，不提供 MCP API。
@@ -142,7 +145,7 @@ pnpm verify:shopping
 
 **本轮验证边界**：新 Mobile 布局用开发专用 synthetic host 测试标题栏、聊天浮层与 composer；它不代表真实 iOS 的 context/overlay 尺寸。本轮部署后仍需在 ChatGPT Mobile 实机复查。
 
-Mobile 将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
+Time / Today 的 Mobile 布局将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
 UI resource 已更新为 `ui://aulos-shell/v0.4.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
 

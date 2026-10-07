@@ -25,7 +25,6 @@ function Shell() {
   const [shoppingCategory, setShoppingCategory] = useState("");
   const shoppingVersion = useRef(0);
   const [now, setNow] = useState(() => new Date());
-  const [count, setCount] = useState(8);
   const [dataStatus, setDataStatus] = useState<DataStatus>({});
   const [shareStatus, setShareStatus] = useState<
     "idle" | "sharing" | "shared" | "error"
@@ -159,13 +158,12 @@ function Shell() {
         calendar,
         news,
         shopping,
-        visibleCount: count,
       });
       return () => {
         delete debugWindow.aulosDebugState;
       };
     }
-  }, [calendar, news, shopping, count]);
+  }, [calendar, news, shopping]);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
   useEffect(() => {
     const resize = () => setViewportWidth(innerWidth);
@@ -197,7 +195,7 @@ function Shell() {
   }, [resolved]);
   return (
     <main
-      className={`shell ${host.mode} ${layout.compact ? "mobile" : ""} ${view !== "time_home" ? "information-page" : ""}`}
+      className={`shell ${host.mode} ${layout.compact ? "mobile" : ""} ${view !== "time_home" ? "information-page" : ""} ${view.endsWith("_detail") ? "detail-page" : ""}`}
       data-view={view}
       style={
         {
@@ -310,6 +308,7 @@ function Shell() {
           {view !== "time_home" && (
             <>
               <Information
+                key={view}
                 view={view}
                 setView={setView}
                 calendar={calendar}
@@ -317,8 +316,6 @@ function Shell() {
                 now={now}
                 timeZone={timeZone}
                 refresh={(module) => void refresh(module)}
-                count={count}
-                setCount={setCount}
                 shopping={shopping}
                 shoppingCategory={shoppingCategory}
                 setShoppingCategory={setShoppingCategory}
