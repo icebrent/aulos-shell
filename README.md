@@ -51,7 +51,7 @@ Calendar detail context 包含完整有效 90 天事件集合；RSS detail conte
 - 开发／验证：`scripts/dev.ts`、`scripts/test-host.ts`、`scripts/verify-mcp.ts`、`scripts/verify-serverless.ts`、`scripts/verify-information-browser.ts`（新增）、`tests/information.test.ts`（新增）、`tests/weather.test.ts`（更新 tool 数量断言）。
 - 配置／文档：`.env.example`、`.vercelignore`（新增）、`package.json`、`pnpm-lock.yaml`、`vercel.json`、`README.md`、`docs/architecture.md`、`docs/mcp-integration.md`。
 
-Node.js **24.x 推荐**（最低 22.13），pnpm **11.21.0**。Windows 使用 PowerShell 7，必要时使用 `.cmd`。
+Node.js **24.x**（`package.json` 固定主版本，避免 Vercel 自动升级到新的主版本），pnpm **11.21.0**。Windows 使用 PowerShell 7，必要时使用 `.cmd`。
 
 ```powershell
 pnpm install
