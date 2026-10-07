@@ -7,17 +7,22 @@ export const modelContextSchema = z.strictObject({
   title: z.string(),
   timeZone: z.string().optional(),
   selection: z
-    .strictObject({ newsHours: z.number(), newsSource: z.string() })
+    .strictObject({
+      newsHours: z.number().optional(),
+      newsSource: z.string().optional(),
+      shoppingCategory: z.string().optional(),
+    })
     .optional(),
   dataStatus: z.strictObject({
     calendar: availability.optional(),
     news: availability.optional(),
+    shopping: availability.optional(),
     weather: z.enum(["available", "unavailable", "no-location"]).optional(),
   }),
 });
 export type AulosModelContext = z.infer<typeof modelContextSchema>;
 export type DataStatus = AulosModelContext["dataStatus"];
-export type NewsSelection = NonNullable<AulosModelContext["selection"]>;
+export type NewsSelection = { newsHours: number; newsSource: string };
 
 // Only settled availability and applied queries enter this boundary. Loading is UI state.
 export function modelContext(
@@ -25,6 +30,7 @@ export function modelContext(
   timeZone: string,
   status: DataStatus,
   selection: NewsSelection,
+  shoppingCategory = "",
 ): AulosModelContext {
   if (view === "time_home")
     return {
@@ -47,6 +53,13 @@ export function modelContext(
       selection,
       dataStatus: status.news ? { news: status.news } : {},
     };
+  if (view === "shopping_detail")
+    return {
+      view,
+      title: "Shopping",
+      selection: { shoppingCategory },
+      dataStatus: status.shopping ? { shopping: status.shopping } : {},
+    };
   return {
     view,
     title: "Today",
@@ -55,6 +68,7 @@ export function modelContext(
     dataStatus: {
       ...(status.calendar ? { calendar: status.calendar } : {}),
       ...(status.news ? { news: status.news } : {}),
+      ...(status.shopping ? { shopping: status.shopping } : {}),
     },
   };
 }

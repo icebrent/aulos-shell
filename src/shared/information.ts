@@ -6,6 +6,7 @@ export const viewSchema = z.enum([
   "today_home",
   "calendar_detail",
   "rss_detail",
+  "shopping_detail",
 ]);
 export type View = z.infer<typeof viewSchema>;
 export const informationInputSchema = z.object({

@@ -27,6 +27,9 @@ import {
   informationSchema,
 } from "../shared/information.js";
 import { getInformation } from "./information.js";
+import { SHOPPING_TOOL, shoppingSchema } from "../shared/shopping.js";
+import { getShopping } from "./shopping.js";
+const shoppingInputSchema = z.object({});
 export function createMcpServer(provider?: WeatherProvider) {
   const server = new McpServer({
     name: "aulos-shell",
@@ -113,10 +116,42 @@ export function createMcpServer(provider?: WeatherProvider) {
       structuredContent: await getInformation(input),
     }),
   );
+  const shoppingTool = registerAppTool(
+    server,
+    SHOPPING_TOOL,
+    {
+      title: "AULOS Shopping",
+      description:
+        "Read the current Shopping list maintained in Google Sheet: normalized category, name and price. Use for Shopping questions or shopping_detail page context. No writes. The upstream URL is never returned.",
+      inputSchema: shoppingInputSchema.shape,
+      outputSchema: shoppingSchema.shape,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+      _meta: { ui: { visibility: ["app", "model"] } },
+    },
+    async () => ({ content: [], structuredContent: await getShopping() }),
+  );
   // SDK 1.32.1's high-level registration omits tool icons from discovery.
   // Use the public protocol handler and the registered tool's normalized metadata.
   server.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: [
+      ...(shoppingTool.enabled
+        ? [
+            {
+              name: SHOPPING_TOOL,
+              title: shoppingTool.title,
+              description: shoppingTool.description,
+              inputSchema: z.toJSONSchema(shoppingInputSchema),
+              outputSchema: z.toJSONSchema(shoppingSchema),
+              annotations: shoppingTool.annotations,
+              _meta: shoppingTool._meta,
+              icons,
+            },
+          ]
+        : []),
       ...(informationTool.enabled
         ? [
             {

@@ -15,6 +15,7 @@ import { PetController } from "../pet/controller";
 import { statusSchema, TOOL_NAME } from "../shared/protocol";
 import type { HostAdapter, HostSnapshot } from "./types";
 import { INFORMATION_TOOL, informationSchema } from "../shared/information";
+import { SHOPPING_TOOL, shoppingSchema } from "../shared/shopping";
 export function mcpHost(): HostAdapter {
   const pet = new PetController();
   const app = new App(
@@ -74,6 +75,7 @@ export function mcpHost(): HostAdapter {
     if (disposed || busy) return;
     if (modelContextSchema.safeParse(result.structuredContent).success) return;
     if (informationSchema.safeParse(result.structuredContent).success) return;
+    if (shoppingSchema.safeParse(result.structuredContent).success) return;
     if (
       result.isError ||
       !statusSchema.safeParse(result.structuredContent).success
@@ -178,6 +180,15 @@ export function mcpHost(): HostAdapter {
     },
     setViewContext(state) {
       currentView = modelContextSchema.parse(state);
+    },
+    async shoppingRequest() {
+      if (!snapshot.ready) throw new Error("Bridge is not ready.");
+      const result = await app.callServerTool(
+        { name: SHOPPING_TOOL, arguments: {} },
+        { timeout: 25000 },
+      );
+      if (result.isError) throw new Error("Shopping unavailable");
+      return shoppingSchema.parse(result.structuredContent);
     },
     async shareViewContext(state) {
       if (!snapshot.ready || disposed) throw new Error("Bridge is not ready.");

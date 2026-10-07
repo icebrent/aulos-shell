@@ -19,6 +19,7 @@
     "verify:serverless": "tsx scripts/verify-serverless.ts",
     "verify:browser": "tsx scripts/verify-browser.ts",
     "verify:information": "tsx scripts/verify-information-browser.ts",
+    "verify:shopping": "tsx scripts/verify-shopping-browser.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

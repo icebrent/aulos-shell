@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer as createViteServer } from "vite";
 import mcp from "../api/mcp";
 import information from "../api/information";
+import shopping from "../api/shopping";
 import { loadEnv } from "vite";
 Object.assign(
   process.env,
@@ -13,6 +14,10 @@ const vite = await createViteServer({
   server: { middlewareMode: true, ws: { port: port + 19505 } },
 });
 const server = createHttpServer(async (req, res) => {
+  if (req.url?.split("?")[0] === "/api/shopping") {
+    await shopping(req, res);
+    return;
+  }
   if (req.url?.split("?")[0] === "/api/information") {
     await information(req, res);
     return;

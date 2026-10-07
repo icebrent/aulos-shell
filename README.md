@@ -1,12 +1,12 @@
 # AULOS Shell
 
-一个安静、响应式的个人 AI Home Screen：保留现有 Time 页面，新增 Today 的 Calendar 事件雷达与 Signal Feed 新闻。同一套 React UI 同时支持独立网站与 MCP Apps host。
+一个安静、响应式的个人 AI Home Screen：保留现有 Time 页面，新增 Today 的 Calendar 事件雷达、Signal Feed 新闻与 Shopping 清单。同一套 React UI 同时支持独立网站与 MCP Apps host。
 
 没有账户、OAuth、数据库、analytics 或模型 API 调用。没有模拟 ChatGPT 输入框，也不观察或猜测 ChatGPT reasoning。
 
 ## Calendar / Signal Feed
 
-页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar 或 News detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
+页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar、News 或 Shopping detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
 
 Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。摘要显示本周剩余事件数（周一至周日）、本月剩余事件数和下一事件的日历天数；以浏览器 timezone 计算。详情默认 8 条，More 每次增加 8 条。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在 UI 数据与无障碍文本。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
 
@@ -19,6 +19,7 @@ RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`�
 ```dotenv
 GOOGLE_CALENDAR_ICS_URL=<Google Calendar private ICS URL>
 SIGNAL_FEED_URL=<现有 Signal Feed 服务的真实 base URL 或 /api/feed URL>
+SHOPPING_SHEET_URL=<已部署 Google Apps Script GET Web App URL>
 ```
 
 本地 `pnpm dev` 在服务器读取 `.env.local`；Vercel 在当前项目 **Settings → Environment Variables** 配置同名值，按需选择 Preview / Production，变更后重新部署对应环境。`.vercelignore` 排除本地 `.env*`，CLI 部署不会上传这些文件；远程需要在 Vercel 单独配置。不要加 `VITE_` 前缀，不要提交 private ICS URL。ICS 地址仅在 server 读取，浏览器、MCP response 和 model context 均不会收到它，也不写 localStorage。缺失配置显示 Not configured；fetch/parse 失败显示 Unavailable；单个来源失败不影响 Shell。
@@ -27,25 +28,47 @@ SIGNAL_FEED_URL=<现有 Signal Feed 服务的真实 base URL 或 /api/feed URL>
 
 ### UI → AI 状态
 
-AULOS 只在用户点击顶部全局 **Ask about this page** 对话 icon 时调用 `App.updateModelContext`。四个页面均可使用，点击区域 44px；Standalone 不显示。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
+AULOS 只在用户点击顶部全局 **Ask about this page** 对话 icon 时调用 `App.updateModelContext`。五个页面均可使用，点击区域 44px；Standalone 不显示。初始化、切页、Refresh、More、clock tick、pet、availability 与 timezone 的变化都只更新 UI 本地状态。完整 Calendar/RSS/Weather 数据继续正常获取和显示；News 按既有布局保持 24h／空来源。
 
-打开的 MCP UI 注册一个只读 **UI 内工具** `aulos.getCurrentView`（不是新的 server 数据 tool）。宿主在用户提问时可按需调用它，返回当前 view/title、timezone、已应用 RSS `newsHours`/`newsSource` 与已确定的 availability；尚未确定的 availability 省略。不包含完整数据、事件／文章标题、URL、天气值、坐标或 HH:mm。轻量 fingerprint 只用于减少本地 snapshot 更新，不向模型发送。Standalone 不注册模型工具。
+打开的 MCP UI 注册一个只读 **UI 内工具** `aulos.getCurrentView`（不是新的 server 数据 tool）。宿主在用户提问时可按需调用它，返回当前 view/title、timezone、已应用 RSS `newsHours`/`newsSource` 与已确定的 availability；Shopping detail 则携带 shoppingCategory；尚未确定的 availability 省略。不包含完整数据、事件／文章标题、URL、天气值、坐标或 HH:mm。轻量 fingerprint 只用于减少本地 snapshot 更新，不向模型发送。Standalone 不注册模型工具。
 
-点击 icon 只添加一个可移除的轻量页面附件，不自动发送消息、不调用数据 tool。附件名通过 text block 的 `_meta["openai/title"]` 设置为 `AULOS · Time / Today / Calendar / News`；只含 view、title、timezone、RSS selection 和 availability。成功后短暂显示勾选与 `Page context added`，失败显示重试提示。附件是点击时的快照：切页不自动更新，再次点击替换同一 UI 实例此前的 context，用户移除后也可重新点击附加相同页面。
+点击 icon 只添加一个可移除的轻量页面附件，不自动发送消息、不调用数据 tool。附件名通过 text block 的 `_meta["openai/title"]` 设置为 `AULOS · Time / Today / Calendar / News / Shopping`；只含 view、title、timezone、RSS／Shopping selection 和 availability。成功后短暂显示勾选与 `Page context added`，失败显示重试提示。附件是点击时的快照：切页不自动更新，再次点击替换同一 UI 实例此前的 context，用户移除后也可重新点击附加相同页面。
 
-**UI context = navigation / selection；MCP tool = authoritative data retrieval。** 用户随后输入并发送问题，模型按附件中的 timezone／selection 按需调用 `aulos.getInformation` 读取完整有效 90 天日程或完整 relevant RSS；天气／地点使用 `aulos.getShellStatus`。没有附件时，根据明确问题或询问用户，不能猜当前页面。原有两个 server tools 的名称与参数不变。
+**UI context = navigation / selection；MCP tool = authoritative data retrieval。** 用户随后输入并发送问题，模型按附件中的 timezone／selection 按需调用 `aulos.getInformation` 读取完整有效 90 天日程或完整 relevant RSS；天气／地点使用 `aulos.getShellStatus`。没有附件时，根据明确问题或询问用户，不能猜当前页面。原有两个 server tools 的名称与参数不变；Shopping 使用独立只读 `aulos.getShopping`，不含写入操作。
 
 UI 内 `getCurrentView` 仍可供支持其 discovery 的 host 按需调用，但不作为 ChatGPT 的必要依赖。2026-10-07 实机 Web 初始化成功但未请求 UI `tools/list`；显式附件方案避开此依赖。附件标题的真实手机呈现仍需实测。UI Refresh 使用原有数据工具，其结果呈现仍由 host 控制。没有 ChatGPT DOM/CSS/composer hack。
 
 ### 手工验证
 
-1. 配置两个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、Calendar 和 News 的 More。
+1. 配置三个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、Calendar 和 News 的 More。
 2. 检查 News 使用最近 24 小时、没有筛选框或第三行 priority；编辑 `news-rules.json` 后重启 dev，验证排序及 relevant 数变化。移除 Calendar 配置或让 RSS 地址不可达，确认另一个卡片和 Time 仍工作。
 3. 检查浏览器 Network response、localStorage、`dist` 和 `generated/app.html` 不包含私人 ICS 地址；MCP iframe 通过 host tool 调用，不直接访问外部服务。
 4. 本地 `/__host?information=1&mobile=1` 是 synthetic fixture（20 events / 18 relevant）。`await aulosCurrentView()` 会通过真实 AppBridge 调用 UI 内工具；`await aulosAppTools()` 验证工具 discovery；`aulosPageReads()` 为主动读取次数；`aulosContextUpdates()` 始终为 0。`aulosDebugState()` 独立查看完整 UI state，仅开发环境可用。
 5. 真实手机步骤及支持／失败判断见 [手机测试指南](docs/mobile-context-test.md)。本地模拟不能证明 ChatGPT 向模型暴露 UI tools，或证明 composer／`asdk_app_*` 行为。
 
 限制：规则是关键词粗筛，无法判断所有无技术变化的营销发布。Calendar 只查询 90 天；未知 TZID 缺少 VTIMEZONE 或超过 100,000 次 recurrence 扫描会返回 unavailable，不伪造结果。upstream 响应上限 5 MiB；没有后台 polling、持久缓存或跨用户配置。真实 ICS 和 Signal Feed 联调需要用户环境变量；没有把示例 Vercel hostname 当作已确认服务。
+
+## Shopping
+
+数据链路：Google Sheet → 已部署的 Apps Script GET Web App → AULOS server → UI。服务器读取 `SHOPPING_SHEET_URL`，处理 ContentService 的内容跳转，复用 20 秒 timeout、5 MiB 响应上限与 `no-store`；没有持久缓存或后台 polling。独立网站调用 `GET /api/shopping`，MCP UI 通过 host 调用只读 `aulos.getShopping`；浏览器不直接请求 Apps Script。真实 endpoint 只放在服务器环境变量，不使用 `VITE_` 前缀。Web App 必须允许 AULOS server 无 OAuth 获取 JSON。
+
+服务端要求顶层 `ok=true`；非法 JSON、HTTP/fetch 失败或 `ok=false` 显示 Unavailable，未配置显示 Not configured。非数组 items 归为空列表；非对象、缺少有效商品名称的 row 丢弃；其他非法字段归为空字符串。count 使用有效 items.length；分类保留 API 中有效顺序、去重并补齐有效商品中的分类，移除没有商品的分类。
+
+Today 只显示数量与分类（最多两行），不显示商品。点击进入列表详情，字段为分类、名称、价格；空价格显示 `—`。分类选项来自 normalized API categories，默认“全部”；筛选只对已获取 items 做精确匹配，不发请求。Refresh 重新读取数据；所选分类消失时回到全部。空列表显示 No items。Shopping 失败不影响 Calendar、News 或 Time。手机沿用现有信息区内部滚动。
+
+现有 Ask about this page 按钮也支持 Shopping，附件包含 `view: shopping_detail`、`title: Shopping`、`shoppingCategory` 与已确定的 availability；继续保持轻量导航 context，不附加商品列表或价格。切页、筛选和 Refresh 不自动调用 updateModelContext。模型可按需通过 `aulos.getShopping` 读取完整清单。与日程一样，隐藏 endpoint 不等于保护返回内容：现有无认证 API/MCP 访问边界适用于 Shopping 数据。
+
+本地在忽略的 `.env.local` 添加 `SHOPPING_SHEET_URL` 后运行 `pnpm.cmd dev`，打开 http://127.0.0.1:5173 → Today → Shopping。环境变量修改后重启 dev；Sheet 数据更新后点击详情 Refresh 即可。Vercel 在当前项目 Settings → Environment Variables 添加同名变量，按需选择 Preview / Production；改值后重新部署对应环境。不要将真实 URL 写入源码、文档或提交。
+
+`pnpm.cmd verify:shopping` 使用开发宿主的 synthetic fixture，检查 320/390/1440px、筛选无请求、空价格、loading/empty/error、明确点击 Share 与模块隔离；不代表真实 Google Sheet 或 ChatGPT 手机 host 联调。真实数据可在本地检查 `/api/shopping` 的 normalized response，再在 UI 验证分类与 Refresh。
+
+本次 Shopping 文件清单：
+
+- 新增：`api/shopping.ts`、`src/server/shopping.ts`、`src/shared/shopping.ts`、`src/components/Shopping/Shopping.tsx`、`tests/shopping.test.ts`、`scripts/verify-shopping-browser.ts`。
+- UI 与 context：`src/app/main.tsx`、`src/app/style.css`、`src/components/Information/Information.tsx`、`src/shared/information.ts`、`src/shared/modelContext.ts`。
+- Host 与 server：`src/host/types.ts`、`src/host/standaloneHost.ts`、`src/host/mcpHost.ts`、`src/host/viewTool.ts`、`src/server/mcp.ts`、`src/server/information.ts`（仅给现有读取 helper 添加默认行为不变的 redirect 参数）。
+- 开发与回归：`scripts/dev.ts`、`scripts/test-host.ts`、`scripts/verify-mcp.ts`、`scripts/verify-serverless.ts`、`scripts/verify-information-browser.ts`、`tests/information-mcp.test.ts`、`tests/weather.test.ts`（后两者仅更新 tool 数量断言）。
+- 配置／文档：`.env.example`、`vercel.json`、`package.json`、`README.md`。
 
 ## 本地运行
 
@@ -94,6 +117,7 @@ pnpm verify:serverless
 pnpm verify:mcp
 pnpm verify:browser
 pnpm verify:information
+pnpm verify:shopping
 ```
 
 浏览器 smoke 默认使用本机 Microsoft Edge headless；截图保存到忽略的 `test-results/`。天气测试为 synthetic fixture，不代表当时真实天气。`pnpm preview` 仅预览构建后的静态 UI，不提供 MCP API。
@@ -104,7 +128,7 @@ pnpm verify:information
 
 通过 URL 添加 custom remote MCP 时，本地 `plugin.json` 不会自动上传；插件列表的主图标需要在宿主提供的图标设置或插件发布流程中配置。部署后 Refresh Plugin 可重新获取 MCP 图标元数据，不能保证同时更新列表中的连接图标。
 
-在 Vercel 手动 import GitHub repo，Framework 选择 Vite，Node 24.x，使用仓库的 `vercel.json` 与 lockfile。构建输出 `dist` 和 Node functions `/api/mcp`、`/api/information`。Time 无需 secrets；Calendar/News 配置见上文。
+在 Vercel 手动 import GitHub repo，Framework 选择 Vite，Node 24.x，使用仓库的 `vercel.json` 与 lockfile。构建输出 `dist` 和 Node functions `/api/mcp`、`/api/information`、`/api/shopping`。Time 无需 secrets；Calendar/News/Shopping 配置见上文。
 
 实际发布地址：[aulos-shell.vercel.app](https://aulos-shell.vercel.app/)。MCP URL 为 `https://aulos-shell.vercel.app/api/mcp`，`mcp.json` 已配置该地址，`plugin.json` 已记录 homepage。
 

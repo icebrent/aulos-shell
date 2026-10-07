@@ -8,6 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { TOOL_NAME, statusSchema } from "../src/shared/protocol";
 import { INFORMATION_TOOL, emptyInformation } from "../src/shared/information";
+import { SHOPPING_TOOL, emptyShopping } from "../src/shared/shopping";
 const client = new Client({ name: "AULOS local test host", version: "0.1.0" });
 await client.connect(
   new StreamableHTTPClientTransport(new URL("/api/mcp", location.href)),
@@ -90,6 +91,40 @@ const bridge = new AppBridge(
 );
 bridge.oncalltool = async (params) => {
   toolCalls++;
+  if (params.name === SHOPPING_TOOL) {
+    if (options.get("information") === "1") {
+      const status =
+        options.get("shoppingError") === "1" ? "unavailable" : "available";
+      const data = emptyShopping(status);
+      data.ok = status === "available";
+      if (data.ok && options.get("shoppingEmpty") !== "1") {
+        data.categories = [
+          "创客",
+          "数码",
+          "骑行",
+          "电脑",
+          "工具",
+          "Long category ".repeat(20),
+        ];
+        data.items = data.categories.map((category, index) => ({
+          category,
+          name:
+            index === 1
+              ? "Apple Watch SE"
+              : index === 2
+                ? "CYCLAMI AM6 Pro 充气泵"
+                : "Long product name ".repeat(20),
+          price: index === 2 ? "约 ¥174" : "",
+        }));
+        data.count = data.items.length;
+      }
+      return { content: [], structuredContent: data };
+    }
+    return (await client.callTool({
+      name: SHOPPING_TOOL,
+      arguments: {},
+    })) as CallToolResult;
+  }
   if (params.name === INFORMATION_TOOL) {
     if (options.get("information") === "1") {
       const module =

@@ -1,4 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
+import type { ShoppingData } from "../../shared/shopping";
+import { ShoppingCard, ShoppingDetail } from "../Shopping/Shopping";
 import {
   calendarSummary,
   daysAway,
@@ -17,6 +19,10 @@ export function Information({
   refresh,
   count,
   setCount,
+  shopping,
+  shoppingCategory,
+  setShoppingCategory,
+  refreshShopping,
 }: {
   view: View;
   setView: Dispatch<SetStateAction<View>>;
@@ -27,6 +33,10 @@ export function Information({
   refresh: (module: "calendar" | "news") => void;
   count: number;
   setCount: Dispatch<SetStateAction<number>>;
+  shopping: ShoppingData;
+  shoppingCategory: string;
+  setShoppingCategory: (value: string) => void;
+  refreshShopping: () => void;
 }) {
   const summary = calendarSummary(calendar, now, timeZone);
   const status = (data: Data) =>
@@ -45,6 +55,7 @@ export function Information({
     `${new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(start))}–${new Intl.DateTimeFormat("en", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(end))}`;
   const remaining = (days: number) => (days === 0 ? "Today" : `In ${days}d`);
   const calendarView = view === "calendar_detail";
+  const shoppingView = view === "shopping_detail";
   const data = calendarView ? calendar : news;
   const events = calendar.events.filter((e) =>
     e.allDay
@@ -57,7 +68,13 @@ export function Information({
     <section className="information" aria-label="Today information">
       <div className="information-heading">
         <h1>
-          {view === "today_home" ? "Today" : calendarView ? "Calendar" : "News"}
+          {view === "today_home"
+            ? "Today"
+            : calendarView
+              ? "Calendar"
+              : shoppingView
+                ? "Shopping"
+                : "News"}
         </h1>
         {view !== "today_home" && (
           <button
@@ -125,7 +142,21 @@ export function Information({
               <span role="status">{status(news)}</span>
             )}
           </button>
+          <ShoppingCard
+            data={shopping}
+            open={() => {
+              setShoppingCategory("");
+              setView("shopping_detail");
+            }}
+          />
         </div>
+      ) : shoppingView ? (
+        <ShoppingDetail
+          data={shopping}
+          category={shoppingCategory}
+          setCategory={setShoppingCategory}
+          refresh={refreshShopping}
+        />
       ) : (
         <>
           <div className="detail-controls">

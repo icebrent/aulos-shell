@@ -15,11 +15,15 @@ import "./style.css";
 import { Information } from "../components/Information/Information";
 import { emptyInformation, type View } from "../shared/information";
 import { modelContext, type DataStatus } from "../shared/modelContext";
+import { emptyShopping } from "../shared/shopping";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
   const [view, setView] = useState<View>("time_home");
   const [calendar, setCalendar] = useState(() => emptyInformation("calendar"));
   const [news, setNews] = useState(() => emptyInformation("news"));
+  const [shopping, setShopping] = useState(() => emptyShopping());
+  const [shoppingCategory, setShoppingCategory] = useState("");
+  const shoppingVersion = useRef(0);
   const [now, setNow] = useState(() => new Date());
   const [count, setCount] = useState(8);
   const [dataStatus, setDataStatus] = useState<DataStatus>({});
@@ -72,6 +76,31 @@ function Shell() {
       }
     }
   }
+  async function refreshShopping() {
+    const run = ++shoppingVersion.current;
+    setShopping(emptyShopping());
+    try {
+      const result = await host.shoppingRequest();
+      if (alive.current && run === shoppingVersion.current) {
+        setShopping(result);
+        setShoppingCategory((category) =>
+          result.categories.includes(category) ? category : "",
+        );
+        const status = result.status;
+        if (status !== "loading")
+          setDataStatus((previous) => ({
+            ...previous,
+            shopping: status,
+          }));
+      }
+    } catch {
+      if (alive.current && run === shoppingVersion.current) {
+        setShopping(emptyShopping("unavailable"));
+        setShoppingCategory("");
+        setDataStatus((previous) => ({ ...previous, shopping: "unavailable" }));
+      }
+    }
+  }
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => {
@@ -84,12 +113,14 @@ function Shell() {
     requested.current = true;
     void refresh("calendar");
     void refresh("news");
+    void refreshShopping();
   }, [view, context.ready]);
   const semanticContext = modelContext(
     view,
     timeZone,
     dataStatus,
     newsSelection,
+    shoppingCategory,
   );
   const fingerprint = JSON.stringify(semanticContext);
   async function askAboutView() {
@@ -127,13 +158,14 @@ function Shell() {
       debugWindow.aulosDebugState = () => ({
         calendar,
         news,
+        shopping,
         visibleCount: count,
       });
       return () => {
         delete debugWindow.aulosDebugState;
       };
     }
-  }, [calendar, news, count]);
+  }, [calendar, news, shopping, count]);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
   useEffect(() => {
     const resize = () => setViewportWidth(innerWidth);
@@ -287,6 +319,10 @@ function Shell() {
                 refresh={(module) => void refresh(module)}
                 count={count}
                 setCount={setCount}
+                shopping={shopping}
+                shoppingCategory={shoppingCategory}
+                setShoppingCategory={setShoppingCategory}
+                refreshShopping={() => void refreshShopping()}
               />
               {host.mode === "mcp" && (
                 <p className="context-status" role="status">

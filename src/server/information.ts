@@ -10,6 +10,7 @@ export async function readUpstream(
   url: string,
   fetcher: typeof fetch,
   timeout: number,
+  redirect: RequestRedirect = "error",
 ) {
   const parsed = new URL(url);
   if (
@@ -23,7 +24,7 @@ export async function readUpstream(
   try {
     const response = await fetcher(url, {
       signal: controller.signal,
-      redirect: "error",
+      redirect,
     });
     if (!response.ok || !response.body) throw new Error("Upstream unavailable");
     const reader = response.body.getReader();

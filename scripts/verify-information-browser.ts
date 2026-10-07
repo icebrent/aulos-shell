@@ -262,7 +262,7 @@ try {
     await expect(frame.locator(".summary-card").first()).toContainText(
       "Unavailable",
     );
-    await expect(frame.locator(".summary-card").last()).toContainText("18");
+    await expect(frame.locator(".summary-card").nth(1)).toContainText("18");
     await page.close();
   }
   const timePage = await browser.newPage({ timezoneId: "Asia/Tokyo" });
@@ -319,7 +319,7 @@ try {
   await expect(rejectedFrame.locator(".context-status")).toContainText(
     "Use the chat icon to ask about this page",
   );
-  await expect(rejectedFrame.locator(".summary-card").last()).toContainText(
+  await expect(rejectedFrame.locator(".summary-card").nth(1)).toContainText(
     "18",
   );
   await rejectedFrame

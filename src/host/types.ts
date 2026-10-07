@@ -2,6 +2,7 @@ import type { AulosModelContext } from "../shared/modelContext";
 import type { ShellStatus, StatusInput } from "../shared/protocol";
 import type { PetController } from "../pet/controller";
 import type { Information, InformationInput } from "../shared/information";
+import type { ShoppingData } from "../shared/shopping";
 export type HostSnapshot = {
   ready: boolean;
   message: string;
@@ -25,6 +26,7 @@ export interface HostAdapter {
   checkStatus(): Promise<ShellStatus>;
   weatherRequest?(input: StatusInput): Promise<ShellStatus>;
   informationRequest(input: InformationInput): Promise<Information>;
+  shoppingRequest(): Promise<ShoppingData>;
   setViewContext(state: AulosModelContext): void;
   shareViewContext?(state: AulosModelContext): Promise<void>;
   dispose(): void;

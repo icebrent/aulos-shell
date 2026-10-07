@@ -53,7 +53,7 @@ test("MCP tools retain complete Calendar and relevant News collections independe
   try {
     await Promise.all([server.connect(a), client.connect(b)]);
     const tools = await client.listTools();
-    assert.equal(tools.tools.length, 2);
+    assert.equal(tools.tools.length, 3);
     const calendar = informationSchema.parse(
       (
         await client.callTool({
