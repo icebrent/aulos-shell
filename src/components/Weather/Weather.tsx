@@ -23,7 +23,9 @@ function savedLocation(): WeatherLocation | null {
     return null;
   }
 }
-export function Weather() {
+export function Weather({
+  onContext,
+}: { onContext?: (state: unknown) => void } = {}) {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
   const [selected, setSelected] = useState<ResolvedLocation | null>(() => {
     const saved = savedLocation();
@@ -47,6 +49,15 @@ export function Weather() {
   const dialog = useRef<HTMLDialogElement>(null);
   const searchAbort = useRef<AbortController | null>(null);
   const version = useRef(0);
+  useEffect(() => {
+    onContext?.({
+      location: location ?? null,
+      weather,
+      loading,
+      error,
+      savedForecast,
+    });
+  }, [onContext, location, weather, loading, error, savedForecast]);
   useEffect(() => {
     if (
       !context.shellStatus ||

@@ -18,12 +18,14 @@
     "verify:mcp": "tsx scripts/verify-mcp.ts",
     "verify:serverless": "tsx scripts/verify-serverless.ts",
     "verify:browser": "tsx scripts/verify-browser.ts",
+    "verify:information": "tsx scripts/verify-information-browser.ts",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@openai/mcp-extensions": "0.1.0",
+    "ical.js": "^2.2.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "4.4.3"

@@ -1,10 +1,55 @@
 # AULOS Shell
 
-一个安静、响应式的个人 AI Home Screen：本地日期与时间、可选天气、桌宠和 ambient 背景。同一套 React UI 同时支持独立网站与 MCP Apps host。
+一个安静、响应式的个人 AI Home Screen：保留现有 Time 页面，新增 Today 的 Calendar 事件雷达与 Signal Feed 新闻。同一套 React UI 同时支持独立网站与 MCP Apps host。
 
-v0.1 没有账户、OAuth、数据库、analytics 或模型 API 调用。没有模拟 ChatGPT 输入框，也不观察或猜测 ChatGPT reasoning。
+没有账户、OAuth、数据库、analytics 或模型 API 调用。没有模拟 ChatGPT 输入框，也不观察或猜测 ChatGPT reasoning。
+
+## Calendar / Signal Feed
+
+页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar 或 News detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
+
+Calendar 为未来 **90 天**内的有效事件集合（包括进行中的事件）。摘要显示本周剩余事件数（周一至周日）、本月剩余事件数和下一事件的日历天数；以浏览器 timezone 计算。详情默认 8 条，More 每次增加 8 条。日期、标题、时间与倒计时在同一行显示，窄屏标题使用省略号，完整标题保留在无障碍文本与 AI context。`ical.js` 处理重复、EXDATE、改期、取消、VTIMEZONE 和全天事件；全天 DTEND 为排他结束日期。浮动时间使用 ICS 的 `X-WR-TIMEZONE`，缺失时采用浏览器 timezone。倒计时按本地日历天计算，timed event 不足 24 小时也标记 urgent；<=3 / <=7 天为 soon / upcoming，其余 normal，颜色由 CSS 决定。
+
+RSS **复用已有 Signal Feed 服务**的 `GET /api/feed?hours=24&source=...`，对应参考项目 `signal-feed/app/main.py` 和 `app/models.py`。没有复制抓取 backend。News 页面固定显示最近 24 小时，不提供窗口或来源筛选控件。每条仅显示来源／发布时间和单行标题，超宽标题使用省略号，移除第三行 topic／priority。后端 MCP 信息 tool 仍支持可选 hours/source 查询参数，topic／priority 仍用于排序及完整 AI context。规则位于 [`src/server/news-rules.json`](src/server/news-rules.json)，可调整 topic/keywords/boost、ignore penalty、excludeKeywords、sourcePriority 和分数阈值。服务端执行时间窗口校验、URL/ID 去重、主题/ignore 粗筛和 score 排序，只返回 relevant 条目。详情默认 6 条，More 每次增加 6 条；部分来源失败保留可用结果。
+
+### 环境变量
+
+复制 `.env.example` 为本地 `.env.local`，填写：
+
+```dotenv
+GOOGLE_CALENDAR_ICS_URL=<Google Calendar private ICS URL>
+SIGNAL_FEED_URL=<现有 Signal Feed 服务的真实 base URL 或 /api/feed URL>
+```
+
+本地 `pnpm dev` 在服务器读取 `.env.local`；Vercel 在当前项目 **Settings → Environment Variables** 配置同名值，按需选择 Preview / Production，变更后重新部署对应环境。`.vercelignore` 排除本地 `.env*`，CLI 部署不会上传这些文件；远程需要在 Vercel 单独配置。不要加 `VITE_` 前缀，不要提交 private ICS URL。ICS 地址仅在 server 读取，浏览器、MCP response 和 model context 均不会收到它，也不写 localStorage。缺失配置显示 Not configured；fetch/parse 失败显示 Unavailable；单个来源失败不影响 Shell。
+
+数据访问仍沿用本项目现有的无认证部署：**隐藏 ICS URL 不等于保护返回的日程内容**。配置 Calendar 后，`/api/information` 和 MCP 信息 tool 的调用方可以读取 normalized events；只应在访问边界符合自己用途的部署中配置私人日历。本版未增加账号或认证。
+
+### UI → AI 状态
+
+统一 View State 为 `{ view, title, summary, data }`，view 包括 `time_home`、`today_home`、`calendar_detail`、`rss_detail`。前端在切页、数据加载／刷新、天气变化与分钟时间变化时显式调用 `App.updateModelContext`（标准 `ui/update-model-context`）；更新串行发送，跳过已过时的排队状态。依据 [OpenAI 官方 UI 文档](https://developers.openai.com/plugins/build/chatgpt-ui)。AI 在后续 turn 获得最新 view context，后台 MCP 不假设自己知道 iframe 正在显示什么。
+
+Calendar detail context 包含完整有效 90 天事件集合；RSS detail context 包含完整 relevant 集合及实际窗口、source filter、失败来源数量。Today context 同时包含两组数据，Time context 包含本地时间、timezone 和当前显示的天气／地点状态。**More 的 count 只用于渲染，不参与 context 生成**。Today/detail 的同步提示区分 Sharing / View shared / unavailable；宿主不支持或拒绝 context 时不声称同步成功。Standalone 不连接模型。新增只读 tool `aulos.getInformation` 读取完整 Calendar/News 数据，原 `aulos.getShellStatus` 行为保留。
+
+### 手工验证
+
+1. 配置两个环境变量后运行 `pnpm dev`，打开 standalone。用 icon 切页，检查本周/月数量、下一事件、全天／timed 日期与倒计时、Calendar 和 News 的 More。
+2. 检查 News 使用最近 24 小时、没有筛选框或第三行 priority；编辑 `news-rules.json` 后重启 dev，验证排序及 relevant 数变化。移除 Calendar 配置或让 RSS 地址不可达，确认另一个卡片和 Time 仍工作。
+3. 检查浏览器 Network response、localStorage、`dist` 和 `generated/app.html` 不包含私人 ICS 地址；MCP iframe 通过 host tool 调用，不直接访问外部服务。
+4. 本地 `/__host?information=1&mobile=1` 是 synthetic fixture（20 events / 18 relevant）；在宿主控制台调用 `aulosCurrentView()`，确认四种 view 和完整 data，点击 More 后 data 数量保持不变。它只在开发服务器提供。
+5. 部署更新并 Refresh Plugin 后，在真实 ChatGPT 手机端切换四个 view，分别问 AI 当前页面、全部日程／relevant 新闻。验证超过首屏条数仍可回答，并检查 320px/390px 下列表滚动、Back、More、长标题与原生 composer。真实宿主支持和 context 大小限制不能由本地 fixture 证明。
+
+限制：规则是关键词粗筛，无法判断所有无技术变化的营销发布。Calendar 只查询 90 天；未知 TZID 缺少 VTIMEZONE 或超过 100,000 次 recurrence 扫描会返回 unavailable，不伪造结果。upstream 响应上限 5 MiB；没有后台 polling、持久缓存或跨用户配置。真实 ICS 和 Signal Feed 联调需要用户环境变量；没有把示例 Vercel hostname 当作已确认服务。
 
 ## 本地运行
+
+本次 Calendar / RSS 修改清单：
+
+- UI：`src/app/main.tsx`、`src/app/style.css`、`src/components/Information/Information.tsx`（新增）、`src/components/Weather/Weather.tsx`（仅上报当前显示状态）。
+- 协议与 host：`src/shared/information.ts`（新增）、`src/shared/protocol.ts`、`src/host/types.ts`、`src/host/mcpHost.ts`、`src/host/standaloneHost.ts`。
+- 后端：`api/information.ts`、`src/server/calendar.ts`、`src/server/information.ts`、`src/server/news.ts`、`src/server/news-rules.json`（以上新增）、`src/server/mcp.ts`。
+- 开发／验证：`scripts/dev.ts`、`scripts/test-host.ts`、`scripts/verify-mcp.ts`、`scripts/verify-serverless.ts`、`scripts/verify-information-browser.ts`（新增）、`tests/information.test.ts`（新增）、`tests/weather.test.ts`（更新 tool 数量断言）。
+- 配置／文档：`.env.example`、`.vercelignore`（新增）、`package.json`、`pnpm-lock.yaml`、`vercel.json`、`README.md`、`docs/architecture.md`、`docs/mcp-integration.md`。
 
 Node.js **24.x 推荐**（最低 22.13），pnpm **11.21.0**。Windows 使用 PowerShell 7，必要时使用 `.cmd`。
 
@@ -42,6 +87,7 @@ pnpm verify:serverless
 # 以下两项需要另一个终端保持 pnpm dev 运行
 pnpm verify:mcp
 pnpm verify:browser
+pnpm verify:information
 ```
 
 浏览器 smoke 默认使用本机 Microsoft Edge headless；截图保存到忽略的 `test-results/`。天气测试为 synthetic fixture，不代表当时真实天气。`pnpm preview` 仅预览构建后的静态 UI，不提供 MCP API。
@@ -52,7 +98,7 @@ pnpm verify:browser
 
 通过 URL 添加 custom remote MCP 时，本地 `plugin.json` 不会自动上传；插件列表的主图标需要在宿主提供的图标设置或插件发布流程中配置。部署后 Refresh Plugin 可重新获取 MCP 图标元数据，不能保证同时更新列表中的连接图标。
 
-在 Vercel 手动 import GitHub repo，Framework 选择 Vite，Node 24.x，使用仓库的 `vercel.json` 与 lockfile。构建输出 `dist` 和 Node function `/api/mcp`。无需 secrets 或其它服务。
+在 Vercel 手动 import GitHub repo，Framework 选择 Vite，Node 24.x，使用仓库的 `vercel.json` 与 lockfile。构建输出 `dist` 和 Node functions `/api/mcp`、`/api/information`。Time 无需 secrets；Calendar/News 配置见上文。
 
 实际发布地址：[aulos-shell.vercel.app](https://aulos-shell.vercel.app/)。MCP URL 为 `https://aulos-shell.vercel.app/api/mcp`，`mcp.json` 已配置该地址，`plugin.json` 已记录 homepage。
 
@@ -68,7 +114,7 @@ pnpm verify:browser
 
 Mobile 将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.1.7/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
+UI resource 已更新为 `ui://aulos-shell/v0.2.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 

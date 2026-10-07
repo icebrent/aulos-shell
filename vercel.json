@@ -4,5 +4,8 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
-  "functions": { "api/mcp.ts": { "maxDuration": 30 } }
+  "functions": {
+    "api/mcp.ts": { "maxDuration": 30 },
+    "api/information.ts": { "maxDuration": 30 }
+  }
 }

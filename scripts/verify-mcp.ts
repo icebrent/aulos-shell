@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { TOOL_NAME, UI_URI, statusSchema } from "../src/shared/protocol";
+import { INFORMATION_TOOL, informationSchema } from "../src/shared/information";
 function verifyIcons(icons: { src: string; theme?: string }[] | undefined) {
   assert.ok(icons);
   assert.deepEqual(
@@ -26,8 +27,18 @@ const client = new Client({ name: "aulos-verifier", version: "0.1.0" });
 try {
   await client.connect(new StreamableHTTPClientTransport(url));
   verifyIcons(client.getServerVersion()?.icons);
-  const { tools } = await client.listTools();
-  assert.equal(tools.length, 1);
+  const discovery = await client.listTools();
+  assert.equal(discovery.tools.length, 2);
+  const tools = discovery.tools.filter((tool) => tool.name === TOOL_NAME);
+  assert.ok(discovery.tools.some((tool) => tool.name === INFORMATION_TOOL));
+  for (const module of ["calendar", "news"]) {
+    const result = await client.callTool({
+      name: INFORMATION_TOOL,
+      arguments: { module, timeZone: "Asia/Tokyo", hours: 24 },
+    });
+    assert.ok(!result.isError);
+    informationSchema.parse(result.structuredContent);
+  }
   assert.equal(tools[0].name, TOOL_NAME);
   verifyIcons(tools[0].icons);
   assert.deepEqual(

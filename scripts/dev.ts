@@ -2,8 +2,18 @@ import { createServer as createHttpServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createServer as createViteServer } from "vite";
 import mcp from "../api/mcp";
+import information from "../api/information";
+import { loadEnv } from "vite";
+Object.assign(
+  process.env,
+  loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), ""),
+);
 const vite = await createViteServer({ server: { middlewareMode: true } });
 const server = createHttpServer(async (req, res) => {
+  if (req.url?.split("?")[0] === "/api/information") {
+    await information(req, res);
+    return;
+  }
   if (req.url?.split("?")[0] === "/api/mcp") {
     await mcp(req, res);
     return;

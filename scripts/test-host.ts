@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { TOOL_NAME, statusSchema } from "../src/shared/protocol";
+import { INFORMATION_TOOL, emptyInformation } from "../src/shared/information";
 const client = new Client({ name: "AULOS local test host", version: "0.1.0" });
 await client.connect(
   new StreamableHTTPClientTransport(new URL("/api/mcp", location.href)),
@@ -67,7 +68,7 @@ if (mobile) {
 const bridge = new AppBridge(
   null,
   { name: "AULOS local test host", version: "0.1.0" },
-  { serverTools: {} },
+  { serverTools: {}, updateModelContext: { text: {}, structuredContent: {} } },
   {
     hostContext: {
       theme: "light",
@@ -88,6 +89,59 @@ const bridge = new AppBridge(
 );
 bridge.oncalltool = async (params) => {
   toolCalls++;
+  if (params.name === INFORMATION_TOOL) {
+    if (options.get("information") === "1") {
+      const module =
+        params.arguments?.module === "calendar" ? "calendar" : "news";
+      const data = emptyInformation(
+        module,
+        options.get("calendarError") === "1" && module === "calendar"
+          ? "unavailable"
+          : "available",
+      );
+      const now = new Date();
+      const future = new Date(now.getTime() + 86400000)
+        .toISOString()
+        .slice(0, 10);
+      data.generatedAt = now.toISOString();
+      data.range = {
+        from: now.toISOString(),
+        to: new Date(now.getTime() + 90 * 86400000).toISOString(),
+        timeZone: "Asia/Tokyo",
+      };
+      if (module === "calendar" && data.status === "available")
+        data.events = Array.from({ length: 20 }, (_, i) => ({
+          id: String(i),
+          title: `Fixture event ${i} ${"Long event title ".repeat(12)}`,
+          start: future,
+          end: new Date(now.getTime() + 2 * 86400000)
+            .toISOString()
+            .slice(0, 10),
+          allDay: true,
+        }));
+      if (module === "news")
+        data.news = Array.from({ length: 18 }, (_, i) => ({
+          id: String(i),
+          title: `MCP SDK fixture ${i} ${"Long technical article ".repeat(12)}`,
+          source: "EE Times",
+          sourceId: "eetimes-japan",
+          publishedAt: now.toISOString(),
+          url: "https://example.com/article",
+          topics: ["MCP", "Developer tools"],
+          score: 6,
+          priority: "high" as const,
+        }));
+      data.summary =
+        module === "calendar"
+          ? { total: data.events.length }
+          : { total: 80, relevant: 18, important: 18, failedSources: 1 };
+      return { content: [], structuredContent: data };
+    }
+    return (await client.callTool({
+      name: params.name,
+      arguments: params.arguments ?? {},
+    })) as CallToolResult;
+  }
   if (params.name !== TOOL_NAME) throw new Error("Unknown tool");
   // Explicit synthetic failure for regression tests, confined to the local host.
   if (new URLSearchParams(location.search).get("error") === "1")
@@ -115,6 +169,13 @@ bridge.oncalltool = async (params) => {
     arguments: params.arguments ?? {},
   })) as CallToolResult;
 };
+let currentContext: unknown = null;
+bridge.onupdatemodelcontext = async (params) => {
+  if (options.get("contextError") === "1")
+    throw new Error("Synthetic context rejection");
+  currentContext = params.structuredContent;
+  return {};
+};
 bridge.oninitialized = async () => {
   await bridge.sendToolInput({ arguments: {} });
   const initial = (await client.callTool({
@@ -131,6 +192,7 @@ await bridge.connect(
 iframe.src = "/__mcp-app";
 // Test-only host control for checking official host-context updates.
 Object.assign(window, {
+  aulosCurrentView: () => currentContext,
   aulosWeatherCalls: () => ({ weatherCalls, toolCalls }),
   aulosTestInset: () =>
     bridge.setHostContext({

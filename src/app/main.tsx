@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Clock } from "../components/Clock/Clock";
 import { Weather } from "../components/Weather/Weather";
@@ -6,8 +6,88 @@ import { Pet } from "../components/Pet/Pet";
 import { host } from "../host";
 import { mobileLayout, MOBILE_APP_SPACING } from "../host/mobileLayout";
 import "./style.css";
+import { Information } from "../components/Information/Information";
+import {
+  currentViewState,
+  emptyInformation,
+  type View,
+  type ViewState,
+} from "../shared/information";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
+  const [view, setView] = useState<View>("time_home");
+  const [calendar, setCalendar] = useState(() => emptyInformation("calendar"));
+  const [news, setNews] = useState(() => emptyInformation("news"));
+  const [now, setNow] = useState(() => new Date());
+  const [count, setCount] = useState(8);
+  const [weatherContext, setWeatherContext] = useState<unknown>(null);
+  const [syncStatus, setSyncStatus] = useState("pending");
+  const versions = useRef({ calendar: 0, news: 0 });
+  const requested = useRef(false);
+  const alive = useRef(true);
+  const syncQueue = useRef<Promise<void>>(Promise.resolve());
+  const syncVersion = useRef(0);
+  const informationZone = useRef<HTMLDivElement>(null);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  useEffect(() => {
+    if (informationZone.current) informationZone.current.scrollTop = 0;
+  }, [view]);
+  async function refresh(module: "calendar" | "news") {
+    const run = ++versions.current[module];
+    const setter = module === "calendar" ? setCalendar : setNews;
+    setter(emptyInformation(module));
+    try {
+      const result = await host.informationRequest({
+        module,
+        timeZone,
+        hours: 24,
+      });
+      if (alive.current && run === versions.current[module]) setter(result);
+    } catch {
+      if (alive.current && run === versions.current[module])
+        setter(emptyInformation(module, "unavailable"));
+    }
+  }
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => {
+      clearInterval(timer);
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (view === "time_home" || !context.ready || requested.current) return;
+    requested.current = true;
+    void refresh("calendar");
+    void refresh("news");
+  }, [view, context.ready]);
+  useEffect(() => {
+    if (host.mode !== "mcp" || !context.ready) return;
+    const state: ViewState = currentViewState(
+      view,
+      calendar,
+      news,
+      now,
+      timeZone,
+      weatherContext,
+    );
+    const version = ++syncVersion.current;
+    setSyncStatus("pending");
+    // Serialize bridge updates, discard superseded queued snapshots, and keep the newest view last.
+    syncQueue.current = syncQueue.current
+      .catch(() => {})
+      .then(async () => {
+        if (!alive.current || version !== syncVersion.current) return;
+        try {
+          await host.syncView(state);
+          if (alive.current && version === syncVersion.current)
+            setSyncStatus("synced");
+        } catch {
+          if (alive.current && version === syncVersion.current)
+            setSyncStatus("unavailable");
+        }
+      });
+  }, [view, calendar, news, now, timeZone, context.ready, weatherContext]);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
   useEffect(() => {
     const resize = () => setViewportWidth(innerWidth);
@@ -39,7 +119,8 @@ function Shell() {
   }, [resolved]);
   return (
     <main
-      className={`shell ${host.mode} ${layout.compact ? "mobile" : ""}`}
+      className={`shell ${host.mode} ${layout.compact ? "mobile" : ""} ${view !== "time_home" ? "information-page" : ""}`}
+      data-view={view}
       style={
         {
           "--host-bottom": `${context.bottomInset}px`,
@@ -70,11 +151,67 @@ function Shell() {
             />
           )}
         </div>
+        <button
+          className="icon-button view-toggle"
+          aria-label={view === "time_home" ? "Open Today" : "Open Time"}
+          title={view === "time_home" ? "Today" : "Time"}
+          onClick={() =>
+            setView(view === "time_home" ? "today_home" : "time_home")
+          }
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            {view === "time_home" ? (
+              <>
+                <rect x="4" y="5" width="16" height="15" rx="3" />
+                <path d="M8 3v4m8-4v4M4 10h16m-11 4h2m2 0h2m-6 3h2" />
+              </>
+            ) : (
+              <>
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 7v5l3 2" />
+              </>
+            )}
+          </svg>
+        </button>
       </header>
       <div className="scene">
-        <div className="mobile-information-zone">
-          <Clock />
-          <Weather />
+        <div className="mobile-information-zone" ref={informationZone}>
+          <div className="time-content" hidden={view !== "time_home"}>
+            <Clock />
+            <Weather onContext={setWeatherContext} />
+          </div>
+          {view !== "time_home" && (
+            <>
+              <Information
+                view={view}
+                setView={setView}
+                calendar={calendar}
+                news={news}
+                now={now}
+                timeZone={timeZone}
+                refresh={(module) => void refresh(module)}
+                count={count}
+                setCount={setCount}
+              />
+              {host.mode === "mcp" && (
+                <p className="context-status" role="status">
+                  {syncStatus === "synced"
+                    ? "View shared with AI"
+                    : syncStatus === "pending"
+                      ? "Sharing view…"
+                      : "AI context unavailable"}
+                </p>
+              )}
+            </>
+          )}
         </div>
         <div className="mobile-ambient-zone">
           <Pet controller={host.pet} />

@@ -109,7 +109,7 @@ test("MCP SDK forwards tool-call metadata; host coordinates query weather and re
     assert.equal(noLocation.weather, null);
     assert.equal(noLocation.status, "ready");
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 1);
+    assert.equal(tools.length, 2);
   } finally {
     await client.close();
     await server.close();

@@ -1,0 +1,12 @@
+# Local environment files must never be uploaded as deployment source.
+.env
+.env.*
+node_modules/
+.pnpm-store/
+dist/
+generated/
+test-results/
+playwright-report/
+coverage/
+.cache/
+*.log

@@ -21,6 +21,12 @@ import {
 } from "../shared/protocol.js";
 import { shellStatus } from "./weather.js";
 import type { WeatherProvider } from "../shared/weather.js";
+import {
+  INFORMATION_TOOL,
+  informationInputSchema,
+  informationSchema,
+} from "../shared/information.js";
+import { getInformation } from "./information.js";
 export function createMcpServer(provider?: WeatherProvider) {
   const server = new McpServer({
     name: "aulos-shell",
@@ -86,24 +92,61 @@ export function createMcpServer(provider?: WeatherProvider) {
       };
     },
   );
+  const informationTool = registerAppTool(
+    server,
+    INFORMATION_TOOL,
+    {
+      title: "AULOS information",
+      description:
+        "Read the complete effective Calendar events in the next 90 days or relevant Signal Feed news in a rolling 1–168 hour window. This retrieves data, not the browser's current page. The live UI explicitly supplies its current view via model context updates. Calendar private URL is never returned.",
+      inputSchema: informationInputSchema.shape,
+      outputSchema: informationSchema.shape,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        openWorldHint: true,
+      },
+      _meta: { ui: { visibility: ["app", "model"] } },
+    },
+    async (input) => ({
+      content: [],
+      structuredContent: await getInformation(input),
+    }),
+  );
   // SDK 1.32.1's high-level registration omits tool icons from discovery.
   // Use the public protocol handler and the registered tool's normalized metadata.
   server.server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: tool.enabled
-      ? [
-          {
-            name: TOOL_NAME,
-            title: tool.title,
-            description: tool.description,
-            inputSchema: z.toJSONSchema(statusInputSchema),
-            outputSchema: z.toJSONSchema(statusSchema),
-            annotations: tool.annotations,
-            execution: tool.execution,
-            _meta: tool._meta,
-            icons,
-          },
-        ]
-      : [],
+    tools: [
+      ...(informationTool.enabled
+        ? [
+            {
+              name: INFORMATION_TOOL,
+              title: informationTool.title,
+              description: informationTool.description,
+              inputSchema: z.toJSONSchema(informationInputSchema),
+              outputSchema: z.toJSONSchema(informationSchema),
+              annotations: informationTool.annotations,
+              _meta: informationTool._meta,
+              icons,
+            },
+          ]
+        : []),
+      ...(tool.enabled
+        ? [
+            {
+              name: TOOL_NAME,
+              title: tool.title,
+              description: tool.description,
+              inputSchema: z.toJSONSchema(statusInputSchema),
+              outputSchema: z.toJSONSchema(statusSchema),
+              annotations: tool.annotations,
+              execution: tool.execution,
+              _meta: tool._meta,
+              icons,
+            },
+          ]
+        : []),
+    ],
   }));
   return server;
 }

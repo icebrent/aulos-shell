@@ -1,0 +1,85 @@
+{
+  "minimumScore": 2,
+  "highPriorityScore": 5,
+  "topics": [
+    {
+      "topic": "AI Agent",
+      "boost": 3,
+      "keywords": ["ai agent", "agentic", "aiエージェント", "AI代理", "智能体"]
+    },
+    { "topic": "Harness", "boost": 3, "keywords": ["harness", "ハーネス"] },
+    {
+      "topic": "MCP",
+      "boost": 3,
+      "keywords": ["mcp", "model context protocol"]
+    },
+    {
+      "topic": "AI Coding",
+      "boost": 3,
+      "keywords": [
+        "ai coding",
+        "coding agent",
+        "codex",
+        "claude code",
+        "aiコーディング",
+        "ai编程"
+      ]
+    },
+    {
+      "topic": "Developer tools",
+      "boost": 2,
+      "keywords": ["developer tools", "sdk", "開発ツール", "开发工具"]
+    },
+    {
+      "topic": "Automotive E/E",
+      "boost": 3,
+      "keywords": [
+        "e/e architecture",
+        "e/eアーキテクチャ",
+        "ゾーンアーキテクチャ",
+        "zonal architecture",
+        "sdv",
+        "車載ネットワーク"
+      ]
+    },
+    {
+      "topic": "Power architecture",
+      "boost": 3,
+      "keywords": [
+        "power architecture",
+        "電源アーキテクチャ",
+        "48v",
+        "800v",
+        "電源設計"
+      ]
+    },
+    {
+      "topic": "Power electronics",
+      "boost": 3,
+      "keywords": [
+        "power electronics",
+        "パワーエレクトロニクス",
+        "パワー半導体",
+        "sic",
+        "gan",
+        "インバーター",
+        "功率电子"
+      ]
+    }
+  ],
+  "ignoreKeywords": [
+    "funding",
+    "資金調達",
+    "融资",
+    "webinar",
+    "ウェビナー",
+    "hiring",
+    "採用情報",
+    "promotion",
+    "キャンペーン",
+    "sponsored"
+  ],
+  "ignorePenalty": 4,
+  "excludeKeywords": [],
+  "sourcePriority": { "eetimes-japan": 1, "nikkei-xtech": 1 }
+}

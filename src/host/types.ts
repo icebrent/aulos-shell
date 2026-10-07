@@ -1,5 +1,10 @@
 import type { ShellStatus, StatusInput } from "../shared/protocol";
 import type { PetController } from "../pet/controller";
+import type {
+  Information,
+  InformationInput,
+  ViewState,
+} from "../shared/information";
 export type HostSnapshot = {
   ready: boolean;
   message: string;
@@ -22,5 +27,7 @@ export interface HostAdapter {
   connect(): Promise<void>;
   checkStatus(): Promise<ShellStatus>;
   weatherRequest?(input: StatusInput): Promise<ShellStatus>;
+  informationRequest(input: InformationInput): Promise<Information>;
+  syncView(state: ViewState): Promise<void>;
   dispose(): void;
 }

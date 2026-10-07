@@ -12,7 +12,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 
 ## Tool and resource
 
-唯一 tool：`aulos.getShellStatus`，只读；可选参数 `location`（manual/browser）、`cityQuery`（城市搜索）、`connectionOnly`（仅检查连接）。默认读取 tool-call host metadata 并请求 Open-Meteo。结果示例（位置缺失）：
+原有 tool：`aulos.getShellStatus`，只读；可选参数 `location`（manual/browser）、`cityQuery`（城市搜索）、`connectionOnly`（仅检查连接）。默认读取 tool-call host metadata 并请求 Open-Meteo。结果示例（位置缺失）：
 
 ```json
 {
@@ -30,7 +30,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 ```json
 {
   "ui": {
-    "resourceUri": "ui://aulos-shell/v0.1.7/home.html",
+    "resourceUri": "ui://aulos-shell/v0.2.0/home.html",
     "visibility": ["app", "model"]
   },
   "openai/ui": { "entrypoints": [{ "type": "global" }] }
@@ -87,3 +87,7 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 - [Vercel limits](https://vercel.com/docs/functions/limitations)
 
 天气 metadata 与类型依据：[OpenAI reference](https://developers.openai.com/plugins/reference)、[Extensions](https://developers.openai.com/plugins/build/extensions)、[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)。截至 2026-10-07，安装的 Extensions 0.1.0 未导出 UserLocation 类型；接收 path 为 handler 第二参数 `_meta["openai/userLocation"]`，各字段均允许缺失，不用于授权。
+
+## Today information (2026-10-07)
+
+共享 UI 新增 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义 View State 与数据 schema，前端用 `App.updateModelContext` 显式发送完整有效页面数据；服务器不保存或推断浏览器页面。新增只读 `aulos.getInformation` 通过 MCP 读取 Calendar/News；standalone 使用 `/api/information`。Google private ICS URL 仅从 server 环境变量读取；Signal Feed 复用现有 `/api/feed`，主题规则在 `src/server/news-rules.json`。More 只影响渲染数量。配置、数据访问边界和手工验证见 README 的 Calendar / Signal Feed 部分。
