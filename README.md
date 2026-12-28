@@ -4,7 +4,11 @@
 
 没有账户、OAuth、数据库、analytics 或模型 API 调用。没有模拟 ChatGPT 输入框，也不观察或猜测 ChatGPT reasoning。
 
-## Calendar / Signal Feed
+## 技术架构与数据隐私
+
+独立站通过同源 API 读取信息，MCP Apps 界面通过宿主工具获取数据。两种模式复用展示组件，服务端负责访问上游。私人日历和购物清单地址只在服务端配置。手动地点及其天气快照保存在当前浏览器，清除方法见下文「使用」。
+
+## 日历与新闻（Calendar / Signal Feed）
 
 页头 Calendar / Clock icon 切换 Time ↔ Today；点击摘要卡进入 Calendar、News 或 Shopping detail，箭头返回 Today。Time 组件保持挂载，已有天气与地点不会因切页重新初始化。
 
@@ -48,7 +52,7 @@ UI 内 `getCurrentView` 仍可供支持其 discovery 的 host 按需调用，但
 
 限制：规则是关键词粗筛，无法判断所有无技术变化的营销发布。Calendar 只查询 90 天；未知 TZID 缺少 VTIMEZONE 或超过 100,000 次 recurrence 扫描会返回 unavailable，不伪造结果。upstream 响应上限 5 MiB；没有后台 polling、持久缓存或跨用户配置。真实 ICS 和 Signal Feed 联调需要用户环境变量；没有把示例 Vercel hostname 当作已确认服务。
 
-## Shopping
+## 购物清单（Shopping）
 
 数据链路：Google Sheet → 已部署的 Apps Script GET Web App → AULOS server → UI。服务器读取 `SHOPPING_SHEET_URL`，处理 ContentService 的内容跳转，复用 20 秒 timeout、5 MiB 响应上限与 `no-store`；没有持久缓存或后台 polling。独立网站调用 `GET /api/shopping`，MCP UI 通过 host 调用只读 `aulos.getShopping`；浏览器不直接请求 Apps Script。真实 endpoint 只放在服务器环境变量，不使用 `VITE_` 前缀。Web App 必须允许 AULOS server 无 OAuth 获取 JSON。
 
@@ -72,7 +76,7 @@ Today 卡片仅两行：Shopping 与数量（空列表显示 No items），不�
 
 `pnpm.cmd verify:pagination` 覆盖 320px 手机、较短屏幕、横屏和桌面，验证完整分页遍历、尺寸／字体变化后的容量计算、无纵向滚动及翻页无请求／无自动 context 更新。
 
-## 本地运行
+## 安装与运行
 
 本次 Calendar / RSS 修改清单：
 
@@ -107,7 +111,7 @@ pnpm dev
 - 空闲桌宠每隔随机 15～35 秒切换打招呼／思考／开心姿态，持续约 2.4 秒，避免连续重复。真实连接事件优先；随机动作不改变 bridge 状态或状态文字。页面后台及系统减少动态效果时暂停。Mobile 脚下圆环缩为72%宽并略向左收拢，保持在屏幕内。
 - Desktop MCP 中点击 **Check connection**，真实执行 `aulos.getShellStatus`，桌宠依次显示 working → success → idle；失败显示 error → idle。
 
-## 检查
+## 构建与验证
 
 ```powershell
 pnpm typecheck
@@ -115,7 +119,7 @@ pnpm lint
 pnpm test
 pnpm build
 pnpm verify:serverless
-# 以下两项需要另一个终端保持 pnpm dev 运行
+# 以下五项默认连接本地 5173 端口，请在另一个终端保持 pnpm dev 运行
 pnpm verify:mcp
 pnpm verify:browser
 pnpm verify:information
@@ -125,7 +129,7 @@ pnpm verify:pagination
 
 浏览器 smoke 默认使用本机 Microsoft Edge headless；截图保存到忽略的 `test-results/`。天气测试为 synthetic fixture，不代表当时真实天气。`pnpm preview` 仅预览构建后的静态 UI，不提供 MCP API。
 
-## 部署和 MCP
+## 部署与 MCP 集成
 
 图标沿用现有 A 标志：`public/icon.svg` 为浅色版，`public/icon-dark.svg` 为深色版。插件 manifest 配置 `logo` / `logoDark` 与 `composerIcon` / `composerIconDark`；网站 favicon 跟随系统主题。MCP 的 server、tool 和 resource discovery 使用 `public/icon-sidebar.svg` / `public/icon-sidebar-dark.svg`，提供带 `theme` 的内嵌透明 SVG 图标，无需宿主额外请求素材。侧边栏图标只保留 A 字形，避免单色遮罩把不透明背景显示为实心方块；实际采用哪个图标由宿主决定。
 
