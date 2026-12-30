@@ -43,14 +43,9 @@ const server = createServer(async (req, res) => {
   if (req.method === "POST") {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
-    try {
-      Object.assign(req, {
-        body: JSON.parse(Buffer.concat(chunks).toString()),
-      });
-    } catch {
-      res.writeHead(400).end();
-      return;
-    }
+    const raw = Buffer.concat(chunks).toString();
+    // Exercise the handler itself when reading a malformed body throws.
+    Object.defineProperty(req, "body", { get: () => JSON.parse(raw) });
   }
   await handler(req, res);
 });
@@ -69,6 +64,21 @@ try {
   );
   if (!news.ok || (await news.json()).module !== "news")
     throw new Error("News route failed");
+  const invalid = await fetch(process.env.MCP_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: "{invalid",
+  });
+  const failure = await invalid.json();
+  if (
+    invalid.status !== 400 ||
+    failure.error?.code !== -32700 ||
+    failure.id !== null
+  )
+    throw new Error("Expected a JSON-RPC parse error for invalid JSON");
   await import("./verify-mcp");
   console.log(
     "Serverless emulation passed: unbundled Node ESM, explicit .js imports, parsed body, fresh transport per request, no runtime asset files.",

@@ -90,6 +90,8 @@ pnpm verify:information
 pnpm verify:pagination
 ```
 
+MCP 的 Serverless 验证覆盖请求体延迟解析，格式错误的 JSON 应返回 HTTP 400 和 JSON-RPC 解析错误（-32700）。
+
 浏览器 smoke 默认使用本机 Microsoft Edge headless；截图保存到忽略的 `test-results/`。天气测试为 synthetic fixture，不代表当时真实天气。`pnpm preview` 仅预览构建后的静态 UI，不提供 MCP API。
 
 ## 部署与 MCP 集成

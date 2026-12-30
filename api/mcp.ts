@@ -31,6 +31,20 @@ export default async function handler(
     );
     return;
   }
+  // Vercel can parse JSON lazily when the body getter is first accessed.
+  let body: unknown;
+  try {
+    body = req.body;
+  } catch {
+    res.writeHead(400, { "Content-Type": "application/json" }).end(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        error: { code: -32700, message: "Parse error" },
+        id: null,
+      }),
+    );
+    return;
+  }
   // No cookies, persisted user data, side effects, sessions, or permanent streams.
   const server = createMcpServer();
   const transport = new StreamableHTTPServerTransport({
@@ -43,7 +57,7 @@ export default async function handler(
   });
   try {
     await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    await transport.handleRequest(req, res, body);
   } catch {
     if (!res.headersSent)
       res.writeHead(500, { "Content-Type": "application/json" }).end(
