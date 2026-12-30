@@ -4,7 +4,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { TOOL_NAME, UI_URI, statusSchema } from "../src/shared/protocol";
 import { INFORMATION_TOOL, informationSchema } from "../src/shared/information";
-import { SHOPPING_TOOL, shoppingSchema } from "../src/shared/shopping";
 function verifyIcons(icons: { src: string; theme?: string }[] | undefined) {
   assert.ok(icons);
   assert.deepEqual(
@@ -29,22 +28,15 @@ try {
   await client.connect(new StreamableHTTPClientTransport(url));
   verifyIcons(client.getServerVersion()?.icons);
   const discovery = await client.listTools();
-  assert.equal(discovery.tools.length, 3);
-  assert.ok(discovery.tools.some((tool) => tool.name === SHOPPING_TOOL));
-  shoppingSchema.parse(
-    (await client.callTool({ name: SHOPPING_TOOL, arguments: {} }))
-      .structuredContent,
-  );
+  assert.equal(discovery.tools.length, 2);
   const tools = discovery.tools.filter((tool) => tool.name === TOOL_NAME);
   assert.ok(discovery.tools.some((tool) => tool.name === INFORMATION_TOOL));
-  for (const module of ["calendar", "news"]) {
-    const result = await client.callTool({
-      name: INFORMATION_TOOL,
-      arguments: { module, timeZone: "Asia/Tokyo", hours: 24 },
-    });
-    assert.ok(!result.isError);
-    informationSchema.parse(result.structuredContent);
-  }
+  const result = await client.callTool({
+    name: INFORMATION_TOOL,
+    arguments: { module: "news", timeZone: "Asia/Tokyo", hours: 24 },
+  });
+  assert.ok(!result.isError);
+  informationSchema.parse(result.structuredContent);
   assert.equal(tools[0].name, TOOL_NAME);
   verifyIcons(tools[0].icons);
   assert.deepEqual(

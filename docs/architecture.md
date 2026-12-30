@@ -24,7 +24,7 @@ plugin.json / mcp.json      portable plugin 与 remote 配置模板
 
 ## Detail pagination
 
-Today 三张卡片仅显示标题和一个核心数量。Calendar / News / Shopping 详情通过 `PagedList` 共享按可用高度计算的分页，Previous / Next 不增加列表高度、不请求 server，也不发送 context。ResizeObserver 同时观察列表容器和 CSS 行高 probe，以应对 viewport 与 rem 大小变化。完整数据仍保留在 UI state 和数据 tools 中。Shopping 每条为分类／名称／价格单行，长文本省略显示，Category / All 等界面文案为英文，Sheet 数据保留原文。
+Today 显示一张 News 摘要卡。详情通过 `PagedList` 按可用高度分页，翻页不触发请求或自动更新模型上下文。
 
 `detail-page` 解除 Time / Today 使用的 46dvh 分界，隐藏装饰桌宠和重复 context 提示，详情使用 header 与底部留白之间的空间，不纵向滚动。MCP 手机详情沿用现有 MCP 的 112px + bottom safe inset 留白；Standalone 使用自身 safe area。此留白不代表真实 native composer 高度，也不能保证宿主聊天浮层不覆盖列表。极短 viewport 无法容纳一条时提示 More space needed，不截断数据或请求新数据。
 
@@ -66,7 +66,7 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.4.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.5.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 
@@ -84,12 +84,12 @@ Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%
 
 ## Today information (2026-10-07)
 
-共享 UI 保留 `time_home / today_home / calendar_detail / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和分页 均不推送到模型。
+共享 UI 保留 `time_home / today_home / rss_detail`。`src/shared/information.ts` 定义完整 UI 数据；`src/shared/modelContext.ts` 定义严格的轻量页面状态。UI 只在用户点击顶部全局对话 icon 时调用 `updateModelContext`；添加带 `openai/title` 的轻量页面快照附件，不自动发送问题。`HostAdapter.setViewContext` 仅替换本地 snapshot，fingerprint 仅用于去除重复本地写入；切页、刷新、内容、天气值、clock、pet 和分页 均不推送到模型。
 
-`src/host/viewTool.ts` 使用 MCP Apps `App.registerTool` 注册 UI 内的 `aulos.getCurrentView`，初始化声明 `tools` capability。宿主按需通过 `tools/list` 与 `tools/call` discovery/read。工具每次读最新本地状态，不访问 Calendar/RSS/weather 数据、不触发刷新；未初始化或卸载后不返回旧 snapshot。页面已知而 availability 未确定时，仍返回页面身份，省略未确定 status。UI 状态不会复制到 stateless server，也不引入共享跨用户 snapshot。
+`src/host/viewTool.ts` 使用 MCP Apps `App.registerTool` 注册 UI 内的 `aulos.getCurrentView`，初始化声明 `tools` capability。宿主按需通过 `tools/list` 与 `tools/call` discovery/read。工具每次读最新本地状态，不访问 RSS/weather 数据、不触发刷新；未初始化或卸载后不返回旧 snapshot。页面已知而 availability 未确定时，仍返回页面身份，省略未确定 status。UI 状态不会复制到 stateless server，也不引入共享跨用户 snapshot。
 
-UI context = on-demand navigation / selection；MCP tool = authoritative data retrieval。现有 server tools 仍只有 `aulos.getShellStatus` 与 `aulos.getInformation`；用户提问后按需返回真实天气、完整有效 90 天 Calendar 或完整 relevant News。工具描述优先采用用户显式附加的页面快照中的 timezone／selection；没有附件时根据明确问题或询问用户，不能猜当前页面。UI tool 仅供支持 discovery 的 host 使用，不是 ChatGPT 附件方案的必要依赖。
+服务端提供两个工具。`aulos.getInformation` 仅接受 news 模块，返回指定时间范围和来源的相关新闻。`aulos.getShellStatus` 提供天气和地点能力。
 
-Standalone 仍通过 `/api/information` 获取完整 UI 数据。Calendar 解析、安全边界、Signal Feed backend/rules/scoring、weather provider、布局与 pet 不变。当前 News 固定 24h／空来源，无 Apply 控件。刷新仍会调用原 server data tools；其模型可见结果与 composer 展示属于另一条链路，本次不声称消除 host 生成的全部附件。
+独立站通过 `/api/information?module=news` 读取新闻。Today 显示相关条数，News 默认最近 24 小时，翻页不重新请求。
 
-开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.4.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.5.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

@@ -15,16 +15,10 @@ import "./style.css";
 import { Information } from "../components/Information/Information";
 import { emptyInformation, type View } from "../shared/information";
 import { modelContext, type DataStatus } from "../shared/modelContext";
-import { emptyShopping } from "../shared/shopping";
 function Shell() {
   const context = useSyncExternalStore(host.subscribe, host.getSnapshot);
   const [view, setView] = useState<View>("time_home");
-  const [calendar, setCalendar] = useState(() => emptyInformation("calendar"));
   const [news, setNews] = useState(() => emptyInformation("news"));
-  const [shopping, setShopping] = useState(() => emptyShopping());
-  const [shoppingCategory, setShoppingCategory] = useState("");
-  const shoppingVersion = useRef(0);
-  const [now, setNow] = useState(() => new Date());
   const [dataStatus, setDataStatus] = useState<DataStatus>({});
   const [shareStatus, setShareStatus] = useState<
     "idle" | "sharing" | "shared" | "error"
@@ -40,7 +34,7 @@ function Shell() {
         previous.weather === weather ? previous : { ...previous, weather },
       );
   }, []);
-  const versions = useRef({ calendar: 0, news: 0 });
+  const newsVersion = useRef(0);
   const requested = useRef(false);
   const alive = useRef(true);
   const informationZone = useRef<HTMLDivElement>(null);
@@ -49,77 +43,47 @@ function Shell() {
     if (informationZone.current) informationZone.current.scrollTop = 0;
     setShareStatus("idle");
   }, [view]);
-  async function refresh(module: "calendar" | "news") {
-    const run = ++versions.current[module];
-    const setter = module === "calendar" ? setCalendar : setNews;
-    setter(emptyInformation(module));
+  async function refresh() {
+    const run = ++newsVersion.current;
+    setNews(emptyInformation("news"));
     try {
       const result = await host.informationRequest({
-        module,
+        module: "news",
         timeZone,
         hours: newsSelection.newsHours,
         source: newsSelection.newsSource,
       });
-      if (alive.current && run === versions.current[module]) {
-        setter(result);
-        if (result.status !== "loading")
-          setDataStatus((previous) => ({
-            ...previous,
-            [module]: result.status,
-          }));
-      }
-    } catch {
-      if (alive.current && run === versions.current[module]) {
-        setter(emptyInformation(module, "unavailable"));
-        setDataStatus((previous) => ({ ...previous, [module]: "unavailable" }));
-      }
-    }
-  }
-  async function refreshShopping() {
-    const run = ++shoppingVersion.current;
-    setShopping(emptyShopping());
-    try {
-      const result = await host.shoppingRequest();
-      if (alive.current && run === shoppingVersion.current) {
-        setShopping(result);
-        setShoppingCategory((category) =>
-          result.categories.includes(category) ? category : "",
-        );
-        const status = result.status;
+      if (alive.current && run === newsVersion.current) {
+        setNews(result);
+        const { status } = result;
         if (status !== "loading")
           setDataStatus((previous) => ({
             ...previous,
-            shopping: status,
+            news: status,
           }));
       }
     } catch {
-      if (alive.current && run === shoppingVersion.current) {
-        setShopping(emptyShopping("unavailable"));
-        setShoppingCategory("");
-        setDataStatus((previous) => ({ ...previous, shopping: "unavailable" }));
+      if (alive.current && run === newsVersion.current) {
+        setNews(emptyInformation("news", "unavailable"));
+        setDataStatus((previous) => ({ ...previous, news: "unavailable" }));
       }
     }
   }
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60000);
     return () => {
-      clearInterval(timer);
       alive.current = false;
     };
   }, []);
   useEffect(() => {
     if (view === "time_home" || !context.ready || requested.current) return;
     requested.current = true;
-    void refresh("calendar");
-    void refresh("news");
-    void refreshShopping();
+    void refresh();
   }, [view, context.ready]);
   const semanticContext = modelContext(
     view,
     timeZone,
     dataStatus,
     newsSelection,
-    shoppingCategory,
   );
   const fingerprint = JSON.stringify(semanticContext);
   async function askAboutView() {
@@ -155,15 +119,13 @@ function Shell() {
         aulosDebugState?: () => unknown;
       };
       debugWindow.aulosDebugState = () => ({
-        calendar,
         news,
-        shopping,
       });
       return () => {
         delete debugWindow.aulosDebugState;
       };
     }
-  }, [calendar, news, shopping]);
+  }, [news]);
   const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
   useEffect(() => {
     const resize = () => setViewportWidth(innerWidth);
@@ -286,8 +248,8 @@ function Shell() {
             >
               {view === "time_home" ? (
                 <>
-                  <rect x="4" y="5" width="16" height="15" rx="3" />
-                  <path d="M8 3v4m8-4v4M4 10h16m-11 4h2m2 0h2m-6 3h2" />
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M7 8h10M7 12h10M7 16h6" />
                 </>
               ) : (
                 <>
@@ -311,15 +273,9 @@ function Shell() {
                 key={view}
                 view={view}
                 setView={setView}
-                calendar={calendar}
                 news={news}
-                now={now}
                 timeZone={timeZone}
-                refresh={(module) => void refresh(module)}
-                shopping={shopping}
-                shoppingCategory={shoppingCategory}
-                setShoppingCategory={setShoppingCategory}
-                refreshShopping={() => void refreshShopping()}
+                refresh={() => void refresh()}
               />
               {host.mode === "mcp" && (
                 <p className="context-status" role="status">

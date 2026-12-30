@@ -1,7 +1,6 @@
 import { PetController } from "../pet/controller";
 import type { HostAdapter, HostSnapshot } from "./types";
 import { informationSchema } from "../shared/information";
-import { shoppingSchema } from "../shared/shopping";
 export function standaloneHost(): HostAdapter {
   const snapshot: HostSnapshot = {
     ready: true,
@@ -28,13 +27,6 @@ export function standaloneHost(): HostAdapter {
       return informationSchema.parse(await response.json());
     },
     setViewContext: () => {},
-    async shoppingRequest() {
-      const response = await fetch("/api/shopping", {
-        signal: AbortSignal.timeout(25000),
-      });
-      if (!response.ok) throw new Error("Shopping unavailable");
-      return shoppingSchema.parse(await response.json());
-    },
     checkStatus: async () => {
       throw new Error("Open in an MCP Apps host to check the bridge.");
     },

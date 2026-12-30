@@ -8,7 +8,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { TOOL_NAME, statusSchema } from "../src/shared/protocol";
 import { INFORMATION_TOOL, emptyInformation } from "../src/shared/information";
-import { SHOPPING_TOOL, emptyShopping } from "../src/shared/shopping";
 const client = new Client({ name: "AULOS local test host", version: "0.1.0" });
 await client.connect(
   new StreamableHTTPClientTransport(new URL("/api/mcp", location.href)),
@@ -91,78 +90,20 @@ const bridge = new AppBridge(
 );
 bridge.oncalltool = async (params) => {
   toolCalls++;
-  if (params.name === SHOPPING_TOOL) {
-    if (options.get("information") === "1") {
-      const status =
-        options.get("shoppingError") === "1" ? "unavailable" : "available";
-      const data = emptyShopping(status);
-      data.ok = status === "available";
-      if (data.ok && options.get("shoppingEmpty") !== "1") {
-        data.categories = [
-          "创客",
-          "数码",
-          "骑行",
-          "电脑",
-          "工具",
-          "Long category ".repeat(20),
-        ];
-        data.items = data.categories.map((category, index) => ({
-          category,
-          name:
-            index === 1
-              ? "Apple Watch SE"
-              : index === 2
-                ? "CYCLAMI AM6 Pro 充气泵"
-                : "Long product name ".repeat(20),
-          price: index === 2 ? "约 ¥174" : "",
-        }));
-        if (options.get("shoppingMany") === "1") {
-          const sample = data.items;
-          data.items = Array.from({ length: 36 }, (_, index) => ({
-            ...sample[index % sample.length],
-            name: `Item ${index}: ${sample[index % sample.length].name}`,
-          }));
-        }
-        data.count = data.items.length;
-      }
-      return { content: [], structuredContent: data };
-    }
-    return (await client.callTool({
-      name: SHOPPING_TOOL,
-      arguments: {},
-    })) as CallToolResult;
-  }
   if (params.name === INFORMATION_TOOL) {
     if (options.get("information") === "1") {
-      const module =
-        params.arguments?.module === "calendar" ? "calendar" : "news";
       const data = emptyInformation(
-        module,
-        options.get("calendarError") === "1" && module === "calendar"
-          ? "unavailable"
-          : "available",
+        "news",
+        options.get("newsError") === "1" ? "unavailable" : "available",
       );
       const now = new Date();
-      const future = new Date(now.getTime() + 86400000)
-        .toISOString()
-        .slice(0, 10);
       data.generatedAt = now.toISOString();
       data.range = {
-        from: now.toISOString(),
-        to: new Date(now.getTime() + 90 * 86400000).toISOString(),
+        from: new Date(now.getTime() - 86400000).toISOString(),
+        to: now.toISOString(),
         timeZone: "Asia/Tokyo",
       };
-      if (module === "calendar" && data.status === "available")
-        data.events = Array.from({ length: 20 }, (_, i) => ({
-          id: String(i),
-          title: `Fixture event ${i} ${"Long event title ".repeat(12)}`,
-          start: future,
-          end: new Date(now.getTime() + 2 * 86400000)
-            .toISOString()
-            .slice(0, 10),
-          allDay: true,
-        }));
-      if (module === "news")
+      if (data.status === "available") {
         data.news = Array.from({ length: 18 }, (_, i) => ({
           id: String(i),
           title: `MCP SDK fixture ${i} ${"Long technical article ".repeat(12)}`,
@@ -174,10 +115,13 @@ bridge.oncalltool = async (params) => {
           score: 6,
           priority: "high" as const,
         }));
-      data.summary =
-        module === "calendar"
-          ? { total: data.events.length }
-          : { total: 80, relevant: 18, important: 18, failedSources: 1 };
+        data.summary = {
+          total: 80,
+          relevant: 18,
+          important: 18,
+          failedSources: 1,
+        };
+      }
       return { content: [], structuredContent: data };
     }
     return (await client.callTool({

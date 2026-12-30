@@ -6,29 +6,13 @@ import { createMcpServer } from "../src/server/mcp";
 import { informationSchema, INFORMATION_TOOL } from "../src/shared/information";
 import { statusSchema, TOOL_NAME } from "../src/shared/protocol";
 
-test("MCP tools retain complete Calendar and relevant News collections independently of UI context", async () => {
+test("MCP tools retain the relevant News collection independently of UI context", async () => {
   const savedFetch = globalThis.fetch;
-  const savedCalendar = process.env.GOOGLE_CALENDAR_ICS_URL;
   const savedNews = process.env.SIGNAL_FEED_URL;
   const now = new Date();
-  const date = new Date(now.getTime() + 86400000)
-    .toISOString()
-    .slice(0, 10)
-    .replaceAll("-", "");
-  const events = Array.from(
-    { length: 20 },
-    (_, i) =>
-      `BEGIN:VEVENT\r\nUID:${i}\r\nDTSTART:${date}T040000Z\r\nDTEND:${date}T050000Z\r\nSUMMARY:Event ${i}\r\nEND:VEVENT`,
-  ).join("\r\n");
-  process.env.GOOGLE_CALENDAR_ICS_URL =
-    "https://calendar.google.com/calendar/ical/fixture/basic.ics";
   process.env.SIGNAL_FEED_URL = "https://example.com/api/feed";
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
-    if (url.hostname === "calendar.google.com")
-      return new Response(
-        `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:fixture\r\n${events}\r\nEND:VCALENDAR`,
-      );
     assert.equal(url.searchParams.get("hours"), "48");
     assert.equal(url.searchParams.get("source"), "eetimes-japan,nikkei-xtech");
     return new Response(
@@ -52,22 +36,24 @@ test("MCP tools retain complete Calendar and relevant News collections independe
   const [a, b] = InMemoryTransport.createLinkedPair();
   try {
     await Promise.all([server.connect(a), client.connect(b)]);
-    const tools = await client.listTools();
-    assert.equal(tools.tools.length, 3);
-    const calendar = informationSchema.parse(
-      (
-        await client.callTool({
-          name: INFORMATION_TOOL,
-          arguments: { module: "calendar", timeZone: "Asia/Tokyo" },
-        })
-      ).structuredContent,
-    );
-    assert.equal(calendar.status, "available");
-    assert.equal(calendar.events.length, 20);
-    assert.equal(
-      Date.parse(calendar.range.to) - Date.parse(calendar.range.from),
-      90 * 86400000,
-    );
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((t) => t.name).sort(), [
+      "aulos.getInformation",
+      "aulos.getShellStatus",
+    ]);
+    assert.doesNotMatch(JSON.stringify(tools), /calendar|shopping/i);
+    const retired = await client.callTool({
+      name: INFORMATION_TOOL,
+      arguments: { module: "calendar" },
+    });
+    assert.equal(retired.isError, true);
+    assert.equal(retired.structuredContent, undefined);
+    const removed = await client.callTool({
+      name: "aulos.getShopping",
+      arguments: {},
+    });
+    assert.equal(removed.isError, true);
+    assert.equal(removed.structuredContent, undefined);
     const news = informationSchema.parse(
       (
         await client.callTool({
@@ -94,10 +80,7 @@ test("MCP tools retain complete Calendar and relevant News collections independe
     assert.equal(shell.location, null);
   } finally {
     globalThis.fetch = savedFetch;
-    for (const [key, value] of [
-      ["GOOGLE_CALENDAR_ICS_URL", savedCalendar],
-      ["SIGNAL_FEED_URL", savedNews],
-    ]) {
+    for (const [key, value] of [["SIGNAL_FEED_URL", savedNews]]) {
       if (value === undefined) delete process.env[key!];
       else process.env[key!] = value;
     }

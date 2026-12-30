@@ -43,9 +43,7 @@ try {
     const page = await browser.newPage({ viewport });
     page.on("pageerror", (error) => errors.push(error.message));
     const mobile = viewport.width < 1024;
-    await page.goto(
-      `${base}/__host?information=1&shoppingMany=1${mobile ? "&mobile=1" : ""}`,
-    );
+    await page.goto(`${base}/__host?information=1${mobile ? "&mobile=1" : ""}`);
     const frame = page.frameLocator("#app");
     await expect(frame.locator(".mobile-bridge")).toHaveAttribute(
       "data-status",
@@ -67,14 +65,10 @@ try {
         ).aulosContextUpdates(),
       );
     await frame.getByRole("button", { name: "Open Today" }).click();
-    await expect(frame.locator(".summary-card .radar-count")).toHaveCount(3);
-    await expect(frame.locator(".summary-card").nth(0)).toContainText(
-      "20 this week",
-    );
-    await expect(frame.locator(".summary-card").nth(1)).toContainText(
+    await expect(frame.locator(".summary-card .radar-count")).toHaveCount(1);
+    await expect(frame.locator(".summary-card").first()).toContainText(
       "18 relevant",
     );
-    await expect(frame.locator(".shopping-card")).toContainText("36 items");
     expect(
       await frame
         .locator(".summary-card")
@@ -86,11 +80,7 @@ try {
       path: `test-results/compact-today-${viewport.width}-${viewport.height}.png`,
       fullPage: true,
     });
-    for (const [name, total] of [
-      ["Calendar", 20],
-      ["News", 18],
-      ["Shopping", 36],
-    ] as const) {
+    for (const [name, total] of [["News", 18]] as const) {
       await frame.getByRole("button", { name: new RegExp(name) }).click();
       await expect
         .poll(async () => (await geometry(frame)).capacity)
@@ -129,43 +119,6 @@ try {
       expect(await frame.locator(".paged-list li").allTextContents()).toEqual(
         original,
       );
-      if (name === "Shopping") {
-        await expect(
-          frame.getByRole("combobox", { name: "Category" }),
-        ).toHaveValue("");
-        const row = await frame
-          .locator(".shopping-list li")
-          .first()
-          .evaluate((element) => {
-            const title = element.querySelector("h2")!;
-            const centers = [...element.children].map((child) => {
-              const rect = child.getBoundingClientRect();
-              return rect.top + rect.height / 2;
-            });
-            return {
-              height: element.getBoundingClientRect().height,
-              ellipsis: getComputedStyle(title).textOverflow,
-              truncated: title.scrollWidth > title.clientWidth,
-              centers: Math.max(...centers) - Math.min(...centers),
-            };
-          });
-        expect(row.height).toBeLessThanOrEqual(41);
-        expect(row.ellipsis).toBe("ellipsis");
-        expect(row.truncated).toBe(true);
-        expect(row.centers).toBeLessThan(2);
-        await next.click();
-        await frame
-          .getByRole("combobox", { name: "Category" })
-          .selectOption("骑行");
-        await expect(previous).toBeDisabled();
-        await expect(frame.locator(".shopping-list li").first()).toContainText(
-          "Item 2:",
-        );
-        expect(await calls()).toBe(before);
-        await frame
-          .getByRole("combobox", { name: "Category" })
-          .selectOption("");
-      }
       await page.screenshot({
         path: `test-results/paged-${name.toLowerCase()}-${viewport.width}-${viewport.height}.png`,
         fullPage: true,
@@ -210,21 +163,7 @@ try {
     const page = await browser.newPage({ viewport });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/api/information?**", (route) => {
-      const module =
-        new URL(route.request().url()).searchParams.get("module") === "calendar"
-          ? "calendar"
-          : "news";
-      const data = emptyInformation(module, "available");
-      const tomorrow = new Date(Date.now() + 86400000)
-        .toISOString()
-        .slice(0, 10);
-      data.events = Array.from({ length: 20 }, (_, index) => ({
-        id: String(index),
-        title: `Event ${index}`,
-        start: tomorrow,
-        end: "2099-12-31",
-        allDay: true,
-      }));
+      const data = emptyInformation("news", "available");
       data.news = Array.from({ length: 18 }, (_, index) => ({
         id: String(index),
         title: `News ${index}`,
@@ -238,25 +177,10 @@ try {
       }));
       return route.fulfill({ json: data });
     });
-    await page.route("**/api/shopping", (route) =>
-      route.fulfill({
-        json: {
-          ok: true,
-          status: "available",
-          count: 36,
-          categories: ["工具"],
-          items: Array.from({ length: 36 }, (_, index) => ({
-            category: "工具",
-            name: `Item ${index}`,
-            price: "",
-          })),
-        },
-      }),
-    );
     await page.goto(base);
     await page.getByRole("button", { name: "Open Today" }).click();
     // Treat the main page as the same locator surface as the embedded UI.
-    for (const name of ["Calendar", "News", "Shopping"]) {
+    for (const name of ["News"]) {
       await page.getByRole("button", { name: new RegExp(name) }).click();
       await expect
         .poll(() => page.locator(".paged-list li").count())
@@ -283,7 +207,7 @@ try {
   }
   expect(errors).toEqual([]);
   console.log(
-    "Detail pagination passed: short/portrait/landscape/desktop viewports, no scrolling, complete page traversal, resize/font sizing, one-line Shopping, compact Today and no fetch/context updates.",
+    "Detail pagination passed: short/portrait/landscape/desktop viewports, no scrolling, complete page traversal, resize/font sizing, compact Today and no fetch/context updates.",
   );
 } finally {
   await browser.close();

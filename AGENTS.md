@@ -14,5 +14,5 @@
 ## 项目特有约定
 
 - 先读 `docs/architecture.md` 和 `docs/mcp-integration.md`。独立网站与 MCP Apps 共用 React 界面，分别检查两种宿主。不得依赖宿主 DOM 或猜测对话状态。
-- 私有 ICS、购物清单端点与上游配置只供服务端使用。测试使用合成数据，确认浏览器响应、构建产物、日志及截图不含私人地址。保留素材使用限制。
+- 新闻源配置只供服务端使用。测试使用合成数据，确认浏览器响应、构建产物、日志及截图不含私人地址。保留素材使用限制。
 - 使用 Node.js 24 和 pnpm。运行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build`。按改动运行 README 中对应的协议、服务端或浏览器验证，静态预览无法验证 MCP。

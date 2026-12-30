@@ -10,13 +10,10 @@ export const modelContextSchema = z.strictObject({
     .strictObject({
       newsHours: z.number().optional(),
       newsSource: z.string().optional(),
-      shoppingCategory: z.string().optional(),
     })
     .optional(),
   dataStatus: z.strictObject({
-    calendar: availability.optional(),
     news: availability.optional(),
-    shopping: availability.optional(),
     weather: z.enum(["available", "unavailable", "no-location"]).optional(),
   }),
 });
@@ -30,7 +27,6 @@ export function modelContext(
   timeZone: string,
   status: DataStatus,
   selection: NewsSelection,
-  shoppingCategory = "",
 ): AulosModelContext {
   if (view === "time_home")
     return {
@@ -39,13 +35,6 @@ export function modelContext(
       timeZone,
       dataStatus: status.weather ? { weather: status.weather } : {},
     };
-  if (view === "calendar_detail")
-    return {
-      view,
-      title: "Calendar",
-      timeZone,
-      dataStatus: status.calendar ? { calendar: status.calendar } : {},
-    };
   if (view === "rss_detail")
     return {
       view,
@@ -53,22 +42,13 @@ export function modelContext(
       selection,
       dataStatus: status.news ? { news: status.news } : {},
     };
-  if (view === "shopping_detail")
-    return {
-      view,
-      title: "Shopping",
-      selection: { shoppingCategory },
-      dataStatus: status.shopping ? { shopping: status.shopping } : {},
-    };
   return {
     view,
     title: "Today",
     timeZone,
     selection,
     dataStatus: {
-      ...(status.calendar ? { calendar: status.calendar } : {}),
       ...(status.news ? { news: status.news } : {}),
-      ...(status.shopping ? { shopping: status.shopping } : {}),
     },
   };
 }

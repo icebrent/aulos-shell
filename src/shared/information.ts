@@ -1,16 +1,10 @@
 import { z } from "zod";
 
 export const INFORMATION_TOOL = "aulos.getInformation";
-export const viewSchema = z.enum([
-  "time_home",
-  "today_home",
-  "calendar_detail",
-  "rss_detail",
-  "shopping_detail",
-]);
+export const viewSchema = z.enum(["time_home", "today_home", "rss_detail"]);
 export type View = z.infer<typeof viewSchema>;
 export const informationInputSchema = z.object({
-  module: z.enum(["calendar", "news"]),
+  module: z.literal("news"),
   timeZone: z
     .string()
     .max(100)
@@ -31,14 +25,6 @@ export const informationInputSchema = z.object({
     .optional(),
 });
 export type InformationInput = z.infer<typeof informationInputSchema>;
-export const calendarEventSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  start: z.string(),
-  end: z.string(),
-  allDay: z.boolean(),
-});
-export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export const newsItemSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -52,7 +38,7 @@ export const newsItemSchema = z.object({
 });
 export type NewsItem = z.infer<typeof newsItemSchema>;
 export const informationSchema = z.object({
-  module: z.enum(["calendar", "news"]),
+  module: z.literal("news"),
   status: z.enum(["available", "unavailable", "not-configured", "loading"]),
   generatedAt: z.string(),
   query: z
@@ -65,12 +51,11 @@ export const informationSchema = z.object({
     important: z.number().optional(),
     failedSources: z.number().optional(),
   }),
-  events: z.array(calendarEventSchema),
   news: z.array(newsItemSchema),
 });
 export type Information = z.infer<typeof informationSchema>;
 export function emptyInformation(
-  module: "calendar" | "news",
+  module: "news",
   status: Information["status"] = "loading",
 ): Information {
   return {
@@ -80,68 +65,6 @@ export function emptyInformation(
     query: {},
     range: { from: "", to: "", timeZone: "UTC" },
     summary: { total: 0 },
-    events: [],
     news: [],
-  };
-}
-export function dateKey(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  return ["year", "month", "day"]
-    .map((key) => parts.find((part) => part.type === key)!.value)
-    .join("-");
-}
-export function daysAway(event: CalendarEvent, now: Date, timeZone: string) {
-  const date = event.allDay
-    ? event.start
-    : dateKey(new Date(event.start), timeZone);
-  return Math.max(
-    0,
-    Math.round(
-      (Date.parse(date) - Date.parse(dateKey(now, timeZone))) / 86400000,
-    ),
-  );
-}
-export function urgency(event: CalendarEvent, now: Date, timeZone: string) {
-  const days = daysAway(event, now, timeZone);
-  if (
-    days === 0 ||
-    (!event.allDay && Date.parse(event.start) - now.getTime() < 86400000)
-  )
-    return "urgent";
-  return days <= 3 ? "soon" : days <= 7 ? "upcoming" : "normal";
-}
-export function calendarSummary(
-  info: Information,
-  now: Date,
-  timeZone: string,
-) {
-  const today = dateKey(now, timeZone);
-  const day = new Date(`${today}T00:00:00Z`);
-  const weekEnd = new Date(day);
-  weekEnd.setUTCDate(day.getUTCDate() + (7 - ((day.getUTCDay() + 6) % 7)));
-  const monthEnd = new Date(
-    Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 1),
-  );
-  const effective = info.events.filter((e) =>
-    e.allDay
-      ? e.end > today
-      : Date.parse(e.end) > now.getTime() ||
-        Date.parse(e.start) >= now.getTime(),
-  );
-  const key = (e: CalendarEvent) =>
-    e.allDay ? e.start : dateKey(new Date(e.start), timeZone);
-  return {
-    thisWeek: effective.filter(
-      (e) => key(e) < weekEnd.toISOString().slice(0, 10),
-    ).length,
-    thisMonth: effective.filter(
-      (e) => key(e) < monthEnd.toISOString().slice(0, 10),
-    ).length,
-    nextDays: effective[0] ? daysAway(effective[0], now, timeZone) : null,
   };
 }

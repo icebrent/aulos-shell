@@ -4,13 +4,11 @@ import {
   type InformationInput,
   type Information,
 } from "../shared/information.js";
-import { parseCalendar } from "./calendar.js";
 import { feedSchema, rankNews } from "./news.js";
-export async function readUpstream(
+async function readUpstream(
   url: string,
   fetcher: typeof fetch,
   timeout: number,
-  redirect: RequestRedirect = "error",
 ) {
   const parsed = new URL(url);
   if (
@@ -24,7 +22,7 @@ export async function readUpstream(
   try {
     const response = await fetcher(url, {
       signal: controller.signal,
-      redirect,
+      redirect: "error",
     });
     if (!response.ok || !response.body) throw new Error("Upstream unavailable");
     const reader = response.body.getReader();
@@ -58,66 +56,39 @@ export async function getInformation(
     fetcher = options.fetcher ?? fetch,
     now = options.now ?? new Date();
   const result = emptyInformation(query.module, "not-configured");
-  const until = new Date(now.getTime() + 90 * 86400000);
   result.generatedAt = now.toISOString();
-  if (query.module === "news")
-    result.query = { hours: query.hours, source: query.source };
+  result.query = { hours: query.hours, source: query.source };
   result.range = {
-    from:
-      query.module === "calendar"
-        ? now.toISOString()
-        : new Date(now.getTime() - query.hours * 3600000).toISOString(),
-    to: query.module === "calendar" ? until.toISOString() : now.toISOString(),
+    from: new Date(now.getTime() - query.hours * 3600000).toISOString(),
+    to: now.toISOString(),
     timeZone: query.timeZone,
   };
-  const upstream =
-    query.module === "calendar"
-      ? env.GOOGLE_CALENDAR_ICS_URL
-      : env.SIGNAL_FEED_URL;
+  const upstream = env.SIGNAL_FEED_URL;
   if (!upstream) return result;
   try {
-    if (query.module === "calendar") {
-      const url = new URL(upstream);
-      if (
-        url.protocol !== "https:" ||
-        url.hostname !== "calendar.google.com" ||
-        !url.pathname.startsWith("/calendar/ical/")
-      )
-        throw new Error("Invalid Google ICS URL");
-      result.events = parseCalendar(
-        await readUpstream(upstream, fetcher, 12000),
-        now,
-        until,
-        query.timeZone,
-        upstream,
-      );
-      result.summary = { total: result.events.length };
-    } else {
-      const url = new URL(upstream);
-      url.pathname = `${url.pathname.replace(/\/$/, "").replace(/\/api\/feed$/, "")}/api/feed`;
-      url.search = "";
-      url.searchParams.set("hours", String(query.hours));
-      if (query.source) url.searchParams.set("source", query.source);
-      const feed = feedSchema.parse(
-        JSON.parse(await readUpstream(url.href, fetcher, 20000)),
-      );
-      const ranked = rankNews(feed.items, now, query.hours);
-      result.news = ranked.news;
-      result.summary = {
-        total: ranked.total,
-        relevant: result.news.length,
-        important: result.news.filter((n) => n.priority === "high").length,
-        failedSources: feed.sources.failed,
-      };
-      if (!feed.sources.success && feed.sources.failed) {
-        result.status = "unavailable";
-        return result;
-      }
+    const url = new URL(upstream);
+    url.pathname = `${url.pathname.replace(/\/$/, "").replace(/\/api\/feed$/, "")}/api/feed`;
+    url.search = "";
+    url.searchParams.set("hours", String(query.hours));
+    if (query.source) url.searchParams.set("source", query.source);
+    const feed = feedSchema.parse(
+      JSON.parse(await readUpstream(url.href, fetcher, 20000)),
+    );
+    const ranked = rankNews(feed.items, now, query.hours);
+    result.news = ranked.news;
+    result.summary = {
+      total: ranked.total,
+      relevant: result.news.length,
+      important: result.news.filter((n) => n.priority === "high").length,
+      failedSources: feed.sources.failed,
+    };
+    if (!feed.sources.success && feed.sources.failed) {
+      result.status = "unavailable";
+      return result;
     }
     result.status = "available";
   } catch {
     result.status = "unavailable";
-    result.events = [];
     result.news = [];
     result.summary = { total: 0 };
   }

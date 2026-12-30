@@ -31,16 +31,11 @@ test("explicit page sharing adds one titled lightweight attachment and never sen
   try {
     await Promise.all([app.connect(a), bridge.connect(b)]);
     assert.equal(updates.length, 0);
-    for (const view of [
-      "time_home",
-      "today_home",
-      "calendar_detail",
-      "rss_detail",
-    ] as const) {
+    for (const view of ["time_home", "today_home", "rss_detail"] as const) {
       const context = modelContext(
         view,
         "Asia/Tokyo",
-        { calendar: "available", news: "available", weather: "available" },
+        { news: "available", weather: "available" },
         { newsHours: 24, newsSource: "" },
       );
       await shareView(app, context);
@@ -54,7 +49,7 @@ test("explicit page sharing adds one titled lightweight attachment and never sen
         ],
       });
     }
-    assert.equal(updates.length, 4);
+    assert.equal(updates.length, 3);
     // Explicitly reattaching an identical page after removal must remain possible.
     await shareView(
       app,
@@ -65,7 +60,7 @@ test("explicit page sharing adds one titled lightweight attachment and never sen
         { newsHours: 24, newsSource: "" },
       ),
     );
-    assert.equal(updates.length, 5);
+    assert.equal(updates.length, 4);
     const before = updates.length;
     await assert.rejects(
       shareView(app, {
@@ -107,7 +102,7 @@ test("host context rejection propagates so UI can offer retry without claiming s
       shareView(
         app,
         modelContext(
-          "calendar_detail",
+          "rss_detail",
           "Asia/Tokyo",
           {},
           { newsHours: 24, newsSource: "" },

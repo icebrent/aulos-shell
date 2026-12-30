@@ -27,9 +27,6 @@ import {
   informationSchema,
 } from "../shared/information.js";
 import { getInformation } from "./information.js";
-import { SHOPPING_TOOL, shoppingSchema } from "../shared/shopping.js";
-import { getShopping } from "./shopping.js";
-const shoppingInputSchema = z.object({});
 export function createMcpServer(provider?: WeatherProvider) {
   const server = new McpServer({
     name: "aulos-shell",
@@ -101,7 +98,7 @@ export function createMcpServer(provider?: WeatherProvider) {
     {
       title: "AULOS information",
       description:
-        "Retrieve authoritative data as needed for user questions: module=calendar for Calendar, events or schedule, especially when attached page context says calendar_detail or today_home; module=news for News or Signal Feed, especially for rss_detail or today_home. Prefer newsHours/newsSource selection from the user's explicitly attached AULOS page context as hours/source, and its timeZone when provided. The attachment is a snapshot from the user's click, not a live page feed. Without attached context, use the explicit question or ask the user; never guess the current page. Returns the complete effective 90-day Calendar collection or complete relevant news collection in a rolling 1–168 hour window. UI context contains navigation, selection and availability, not full data. Calendar private URL is never returned.",
+        "Retrieve relevant Signal Feed news for a rolling 1–168 hour window. Use module=news. Prefer newsHours/newsSource from explicitly attached AULOS page context as hours/source. Without an attachment use the user request or ask for clarification.",
       inputSchema: informationInputSchema.shape,
       outputSchema: informationSchema.shape,
       annotations: {
@@ -116,42 +113,10 @@ export function createMcpServer(provider?: WeatherProvider) {
       structuredContent: await getInformation(input),
     }),
   );
-  const shoppingTool = registerAppTool(
-    server,
-    SHOPPING_TOOL,
-    {
-      title: "AULOS Shopping",
-      description:
-        "Read the current Shopping list maintained in Google Sheet: normalized category, name and price. Use for Shopping questions or shopping_detail page context. No writes. The upstream URL is never returned.",
-      inputSchema: shoppingInputSchema.shape,
-      outputSchema: shoppingSchema.shape,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        openWorldHint: true,
-      },
-      _meta: { ui: { visibility: ["app", "model"] } },
-    },
-    async () => ({ content: [], structuredContent: await getShopping() }),
-  );
   // SDK 1.32.1's high-level registration omits tool icons from discovery.
   // Use the public protocol handler and the registered tool's normalized metadata.
   server.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: [
-      ...(shoppingTool.enabled
-        ? [
-            {
-              name: SHOPPING_TOOL,
-              title: shoppingTool.title,
-              description: shoppingTool.description,
-              inputSchema: z.toJSONSchema(shoppingInputSchema),
-              outputSchema: z.toJSONSchema(shoppingSchema),
-              annotations: shoppingTool.annotations,
-              _meta: shoppingTool._meta,
-              icons,
-            },
-          ]
-        : []),
       ...(informationTool.enabled
         ? [
             {

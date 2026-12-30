@@ -6,7 +6,6 @@
   "outputDirectory": "dist",
   "functions": {
     "api/mcp.ts": { "maxDuration": 30 },
-    "api/information.ts": { "maxDuration": 30 },
-    "api/shopping.ts": { "maxDuration": 30 }
+    "api/information.ts": { "maxDuration": 30 }
   }
 }

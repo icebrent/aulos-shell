@@ -48,9 +48,9 @@ test("UI page tool reads fresh local state only on host request, without pushing
     );
     const selection = { newsHours: 24, newsSource: "" };
     context = modelContext(
-      "calendar_detail",
+      "today_home",
       "Asia/Tokyo",
-      { calendar: "available" },
+      { news: "available" },
       selection,
     );
     assert.deepEqual(

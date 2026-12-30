@@ -7,18 +7,12 @@ import {
 } from "../src/shared/modelContext";
 
 const status: DataStatus = {
-  calendar: "available",
   news: "available",
   weather: "available",
 };
 const selection = { newsHours: 48, newsSource: "eetimes-japan,nikkei-xtech" };
 
-for (const view of [
-  "time_home",
-  "today_home",
-  "calendar_detail",
-  "rss_detail",
-] as const) {
+for (const view of ["time_home", "today_home", "rss_detail"] as const) {
   test(`${view} contains only navigation, selection and availability`, () => {
     const context = modelContext(view, "Asia/Tokyo", status, selection)!;
     assert.equal(context.view, view);
@@ -49,12 +43,7 @@ for (const view of [
 }
 
 test("bridge schema rejects complete datasets, nested snapshots and coordinates", () => {
-  const context = modelContext(
-    "calendar_detail",
-    "Asia/Tokyo",
-    status,
-    selection,
-  )!;
+  const context = modelContext("time_home", "Asia/Tokyo", status, selection)!;
   for (const extra of [
     { events: [] },
     { news: [] },
@@ -68,20 +57,17 @@ test("bridge schema rejects complete datasets, nested snapshots and coordinates"
   assert.equal(
     modelContextSchema.safeParse({
       ...context,
-      dataStatus: { calendar: "available", latitude: 35 },
+      dataStatus: { weather: "available", latitude: 35 },
     }).success,
     false,
   );
 });
 
 test("page identity is readable before availability settles without exposing loading or business data", () => {
-  assert.deepEqual(
-    modelContext("calendar_detail", "Asia/Tokyo", {}, selection),
-    {
-      view: "calendar_detail",
-      title: "Calendar",
-      timeZone: "Asia/Tokyo",
-      dataStatus: {},
-    },
-  );
+  assert.deepEqual(modelContext("time_home", "Asia/Tokyo", {}, selection), {
+    view: "time_home",
+    title: "Time",
+    timeZone: "Asia/Tokyo",
+    dataStatus: {},
+  });
 });

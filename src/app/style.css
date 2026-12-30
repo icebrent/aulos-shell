@@ -57,7 +57,7 @@
 }
 .summary-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .summary-card {
@@ -97,31 +97,6 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
-.shopping-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.shopping-filter select {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  flex: 1;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--ink);
-}
-.shopping-controls .text-button {
-  flex-shrink: 0;
-}
-.shopping-list li {
-  overflow-wrap: anywhere;
-}
 .information-list {
   list-style: none;
   padding: 0;
@@ -144,25 +119,6 @@
 .item-meta {
   align-items: flex-start;
   flex-wrap: wrap;
-}
-.countdown {
-  white-space: nowrap;
-}
-.event.urgent .countdown {
-  color: var(--urgency-urgent, #b65a4b);
-  font-weight: 700;
-}
-.event.soon .countdown {
-  color: var(--urgency-soon, #9b7527);
-  font-weight: 600;
-}
-.event.upcoming .countdown {
-  color: var(--accent);
-  font-weight: 600;
-}
-:root[data-theme="dark"] {
-  --urgency-urgent: #ed9e90;
-  --urgency-soon: #d8b86d;
 }
 .context-status {
   position: relative;
@@ -1028,26 +984,6 @@ footer {
 }
 
 /* Compact detail rows: full text remains in UI data and accessible labels. */
-.information-list .event {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-}
-.information-list .event h2 {
-  margin: 0;
-}
-.event-date,
-.event-time,
-.event .countdown {
-  white-space: nowrap;
-  font-size: 12px;
-}
-.event-date {
-  color: var(--muted);
-}
-.information-list .event h2,
 .news-item h2,
 .news-item h2 a,
 .news-source {
@@ -1074,17 +1010,6 @@ footer {
 }
 .information-list .news-item h2 {
   margin: 4px 0 0;
-}
-.mobile .information-list .event {
-  gap: 6px;
-  padding: 7px 0;
-}
-.mobile .event-time,
-.mobile .event .countdown {
-  font-size: 11px;
-}
-.mobile .information-list .event h2 {
-  font-size: 13px;
 }
 
 /* Detail views fill the available viewport; Time/Today keep their ambient layout. */
@@ -1187,30 +1112,6 @@ footer {
 }
 .list-pagination button:disabled {
   cursor: default;
-}
-.information-list.shopping-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 64px) minmax(0, 1fr) minmax(0, 80px);
-  align-items: center;
-  gap: 8px;
-}
-.shopping-list h2,
-.shopping-category,
-.shopping-price {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.information-list.shopping-list h2 {
-  margin: 0;
-}
-.shopping-price {
-  text-align: right;
-  font-size: 12px;
-}
-.mobile .shopping-list h2 {
-  font-size: 13px;
 }
 .summary-card > :last-child {
   white-space: nowrap;

@@ -36,7 +36,6 @@ try {
         (
           window as unknown as {
             aulosDebugState: () => {
-              calendar: { events: unknown[] };
               news: { news: unknown[] };
             };
           }
@@ -101,61 +100,9 @@ try {
     ).toBe(true);
     expect(JSON.stringify(diagnostics)).not.toContain("Asia/Tokyo");
     await frame.getByRole("button", { name: "Open Today" }).click();
-    await expect(frame.locator(".summary-card").first()).toContainText("20");
+    await expect(frame.locator(".summary-card")).toContainText("18 relevant");
     await expect.poll(async () => (await current())?.view).toBe("today_home");
-    const todayUpdates = await updates();
-    await frame.getByRole("button", { name: /Calendar/ }).click();
-    const calendarFirst =
-      (await frame.locator(".event").first().textContent()) ?? "";
-    await expect(
-      frame.getByRole("button", { name: "Next", exact: true }),
-    ).toBeEnabled();
-    const calendarRow = await frame
-      .locator(".event")
-      .first()
-      .evaluate((row) => {
-        const centers = [".event-date", "h2", ".event-time", ".countdown"].map(
-          (selector) => {
-            const rect = row.querySelector(selector)!.getBoundingClientRect();
-            return rect.top + rect.height / 2;
-          },
-        );
-        const title = row.querySelector("h2")!;
-        return {
-          centerDifference: Math.max(...centers) - Math.min(...centers),
-          height: row.getBoundingClientRect().height,
-          ellipsis: getComputedStyle(title).textOverflow,
-          truncated: title.scrollWidth > title.clientWidth,
-        };
-      });
-    expect(calendarRow.centerDifference).toBeLessThan(2);
-    expect(calendarRow.height).toBeLessThan(45);
-    expect(calendarRow.ellipsis).toBe("ellipsis");
-    expect(calendarRow.truncated).toBe(true);
-    await expect
-      .poll(async () => (await current())?.view)
-      .toBe("calendar_detail");
-    expect(await current()).toEqual({
-      view: "calendar_detail",
-      title: "Calendar",
-      timeZone: "Asia/Tokyo",
-      dataStatus: { calendar: "available" },
-    });
-    const calendarUpdates = await updates();
-    expect(calendarUpdates).toBe(todayUpdates);
-    expect(calendarUpdates).toBe(0);
-    expect((await debug())?.calendar.events).toHaveLength(20);
-    await frame.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(frame.locator(".event").first()).not.toHaveText(calendarFirst);
-    await frame.getByRole("button", { name: "Previous", exact: true }).click();
-    await expect(frame.locator(".event").first()).toHaveText(calendarFirst);
-    expect(await updates()).toBe(calendarUpdates);
-    expect((await debug())?.calendar.events).toHaveLength(20);
-    await page.screenshot({
-      path: `test-results/calendar-${width}.png`,
-      fullPage: true,
-    });
-    await frame.getByRole("button", { name: "Back to Today" }).click();
+    expect(await updates()).toBe(0);
     await frame.getByRole("button", { name: /News/ }).click();
     await expect(frame.locator(".news-item").first()).toBeVisible();
     await expect(
@@ -216,11 +163,11 @@ try {
     await expect
       .poll(async () => (await shared()).content[0]._meta["openai/title"])
       .toBe("AULOS · Today");
-    await frame.getByRole("button", { name: /Calendar/ }).click();
+    await frame.getByRole("button", { name: /News/ }).click();
     await ask.click();
     await expect
       .poll(async () => (await shared()).content[0]._meta["openai/title"])
-      .toBe("AULOS · Calendar");
+      .toBe("AULOS · News");
     expect(await updates()).toBe(manualUpdates + 4);
     await page.clock.fastForward(61000);
     expect(await updates()).toBe(manualUpdates + 4);
@@ -260,7 +207,7 @@ try {
     await expect(frame.locator(".clock")).toBeVisible();
     await expect.poll(async () => (await current())?.view).toBe("time_home");
     await page.goto(
-      `${base}/__host?information=1&calendarError=1${width < 600 ? "&mobile=1" : ""}`,
+      `${base}/__host?information=1&newsError=1${width < 600 ? "&mobile=1" : ""}`,
     );
     await expect(frame.locator(".mobile-bridge")).toHaveAttribute(
       "data-status",
@@ -270,7 +217,6 @@ try {
     await expect(frame.locator(".summary-card").first()).toContainText(
       "Unavailable",
     );
-    await expect(frame.locator(".summary-card").nth(1)).toContainText("18");
     await page.close();
   }
   const timePage = await browser.newPage({ timezoneId: "Asia/Tokyo" });
@@ -327,7 +273,7 @@ try {
   await expect(rejectedFrame.locator(".context-status")).toContainText(
     "Use the chat icon to ask about this page",
   );
-  await expect(rejectedFrame.locator(".summary-card").nth(1)).toContainText(
+  await expect(rejectedFrame.locator(".summary-card").first()).toContainText(
     "18",
   );
   await rejectedFrame
@@ -364,7 +310,6 @@ try {
         query: {},
         range: { from: "", to: "", timeZone: "Asia/Tokyo" },
         summary: { total: 0 },
-        events: [],
         news: [],
       },
     }),
@@ -377,12 +322,9 @@ try {
   await expect(standalone.locator(".summary-card").first()).toContainText(
     "Not configured",
   );
-  await expect(standalone.locator(".summary-card").last()).toContainText(
-    "Not configured",
-  );
-  await standalone.getByRole("button", { name: /Calendar/ }).click();
+  await standalone.getByRole("button", { name: /News/ }).click();
   await expect(
-    standalone.getByRole("heading", { name: "Calendar", exact: true }),
+    standalone.getByRole("heading", { name: "News", exact: true }),
   ).toBeVisible();
   await standalone.emulateMedia({ colorScheme: "dark" });
   await expect(standalone.locator("html")).toHaveAttribute(
@@ -399,7 +341,7 @@ try {
   await standalone.close();
   expect(errors).toEqual([]);
   console.log(
-    "Information browser checks passed: 320/390/1440px, four titled click-only attachments, no messages or automatic context updates, snapshot retention, retry, standalone isolation, pagination and source failures.",
+    "Information browser checks passed: 320/390/1440px, three distinct titled click-only attachments, no messages or automatic context updates, snapshot retention, retry, standalone isolation, pagination and source failures.",
   );
 } finally {
   await browser.close();

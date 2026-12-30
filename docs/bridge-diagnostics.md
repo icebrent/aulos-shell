@@ -9,10 +9,10 @@
 1. 将这个版本发布到待测试的 MCP endpoint，Refresh Plugin，关闭旧 AULOS，再重新打开。仅运行本地测试不会替换线上 ChatGPT 的 UI。
 2. 桌面 Chrome DevTools Console 选择 **AULOS 内层 iframe**（标题 AULOS Shell），不要选择 ChatGPT 顶层或 sandbox proxy。
 3. 执行 `JSON.stringify(aulosBridgeDiagnostics(), null, 2)`。此 helper 只读，不发协议请求。也可筛选 Console 的 `[AULOS bridge]` 日志。
-4. 在应用保持打开时，手动发送问题：“请调用 aulos.getCurrentView 告诉我当前 view 和 timezone；不可用则明确说明，不要猜测或读取日程。”
-5. 再获取一次诊断结果，比较是否出现 `tools/call`。切换 Calendar / News 后重复；本次诊断不自动发送聊天消息。
+4. 在应用保持打开时，手动发送问题：“请调用 aulos.getCurrentView 告诉我当前 view 和 timezone；不可用则明确说明，不要猜测或读取新闻。”
+5. 再获取一次诊断结果，比较是否出现 `tools/call`。切换 Today / News 后重复；本次诊断不自动发送聊天消息。
 
-记录按 sequence 排序，包含方向、method、phase，以及 tools capability、host capability 名称、页面工具名和 visibility。`tools/call` response 的 `failed` 区分协议错误或 tool `isError`。输出不包含参数、返回业务数据、view 值、地点、坐标、日程、文章、原始错误文本或请求 ID。每个实例最多保留 100 条，关闭页面即失效；不要把此 helper 与开发专用完整数据的 `aulosDebugState()` 混淆。
+记录按 sequence 排序，包含方向、method、phase，以及 tools capability、host capability 名称、页面工具名和 visibility。`tools/call` response 的 `failed` 区分协议错误或 tool `isError`。输出不包含参数、返回业务数据、view 值、地点、坐标、文章、原始错误文本或请求 ID。每个实例最多保留 100 条，关闭页面即失效；不要把此 helper 与开发专用完整数据的 `aulosDebugState()` 混淆。
 
 ## 判读
 
