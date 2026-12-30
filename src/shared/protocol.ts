@@ -5,7 +5,7 @@ import {
   weatherSnapshotSchema,
 } from "./weather.js";
 export const TOOL_NAME = "aulos.getShellStatus";
-export const UI_URI = "ui://aulos-shell/v0.5.0/home.html";
+export const UI_URI = "ui://aulos-shell/v0.6.0/home.html";
 export const statusInputSchema = z.object({
   location: resolvedLocationSchema
     .refine((value) => value.source !== "host")

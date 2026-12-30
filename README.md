@@ -71,7 +71,7 @@ pnpm dev
 - Plugin 天气与城市搜索通过现有 `aulos.getShellStatus` 在 server 访问 Open-Meteo；standalone 保留客户端访问，两者共享 WeatherProvider 实现。返回精简 snapshot（摄氏度、条件、今日最高／最低、降雨概率、当前降水和 updatedAt），失败不影响时间、桌宠或 bridge。
 - Plugin mount 直接 hydrate initial tool result，不补发请求或 polling。服务器看不到 iframe 的 localStorage，因此已保存手动地点首次显示其上次 snapshot；没有 snapshot 的旧设置需点击天气 **Refresh** 获取。天气 Refresh 重新读取本次 host metadata；**Check connection** 仅检查连接。host hint 不写服务器日志、数据库、analytics 或永久缓存。
 - Mobile 地点与刷新按钮位于桌宠左侧的单行操作区：长地点省略显示，完整名称保留在按钮的 title 与无障碍标签；刷新使用44px点击区域的图标。地点弹窗保留标题，移除说明段落。
-- 外观自动跟随 MCP host theme 与公开颜色变量；standalone 跟随系统。不再提供手动主题按钮，旧外观偏好不会覆盖宿主。
+- 外观自动跟随 MCP host theme 与公开颜色变量；standalone 跟随系统，在冰蓝和夜蓝两套配色之间切换。不再提供手动主题按钮，旧外观偏好不会覆盖宿主。
 - 空闲桌宠每隔随机 15～35 秒切换打招呼／思考／开心姿态，持续约 2.4 秒，避免连续重复。真实连接事件优先；随机动作不改变 bridge 状态或状态文字。页面后台及系统减少动态效果时暂停。Mobile 脚下圆环缩为72%宽并略向左收拢，保持在屏幕内。
 - Desktop MCP 中点击 **Check connection**，真实执行 `aulos.getShellStatus`，桌宠依次显示 working → success → idle；失败显示 error → idle。
 
@@ -112,14 +112,18 @@ pnpm verify:pagination
 
 **本轮验证边界**：新 Mobile 布局用开发专用 synthetic host 测试标题栏、聊天浮层与 composer；它不代表真实 iOS 的 context/overlay 尺寸。本轮部署后仍需在 ChatGPT Mobile 实机复查。
 
-Time / Today 的 Mobile 布局将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 132px、向右偏移 48px，让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
+Time / Today 的 Mobile 布局将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 146px、向右偏移 20vw（最大 80px），让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.5.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
+UI resource 已更新为 `ui://aulos-shell/v0.6.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 
 ## 素材与使用范围
 
-仅迁移 HarnessPet `gpt-white` 的四张原样透明 PNG，保留已知画师署名：[ZipZipPipe](https://space.bilibili.com/4168597)、[这个刀子真甜](https://space.bilibili.com/23315338)。原项目没有记录角色与画师逐一对应关系，不推断归属。
+默认桌宠采用用户提供的 AULOS 九种姿态。独立站读取 `public/pet/`，MCP 在构建时内嵌同一组 PNG。统一画布 468 × 289，基线 y=273。待机、连接、处理、完成和异常分别使用 idle、greet、working、success、error。随机动作可显示 greet、think、focus、coffee、sleep，不改变真实连接状态。这些图片用于 AULOS 网站及 MCP 界面，未授予第三方再分发许可。
+
+以下为历史版本 GPT White 的素材说明。现行构建不读取这些图片，旧版本的署名及使用限制继续保留。
+
+早期版本仅迁移 HarnessPet `gpt-white` 的四张原样透明 PNG，保留已知画师署名：[ZipZipPipe](https://space.bilibili.com/4168597)、[这个刀子真甜](https://space.bilibili.com/23315338)。原项目没有记录角色与画师逐一对应关系，不推断归属。
 
 这些第三方视觉资源没有被重新许可，本项目作为个人非商业实验使用；不单独分发原图或 sprite，不用于商业销售或营销。公开发布或扩大使用范围前需确认相应权利人的授权。详见 [pet-migration](docs/pet-migration.md)。

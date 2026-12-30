@@ -1,7 +1,17 @@
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 const images = {};
-for (const pose of ["idle", "greet", "think", "happy"])
+for (const pose of [
+  "idle",
+  "greet",
+  "working",
+  "think",
+  "focus",
+  "success",
+  "error",
+  "coffee",
+  "sleep",
+])
   images[pose] =
     `data:image/png;base64,${(await readFile(`public/pet/${pose}.png`)).toString("base64")}`;
 const result = await build({

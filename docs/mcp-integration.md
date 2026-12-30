@@ -30,7 +30,7 @@ Vercel Functions 支持 streaming，但执行时间有上限。v0.1 没有 serve
 ```json
 {
   "ui": {
-    "resourceUri": "ui://aulos-shell/v0.5.0/home.html",
+    "resourceUri": "ui://aulos-shell/v0.6.0/home.html",
     "visibility": ["app", "model"]
   },
   "openai/ui": { "entrypoints": [{ "type": "global" }] }
@@ -98,4 +98,4 @@ adapter 层使用标准 MCP Apps bridge；OpenAIExtensions 添加 OpenAI 特定 
 
 独立站通过 `/api/information?module=news` 读取新闻。Today 显示相关条数，News 默认最近 24 小时，翻页不重新请求。
 
-开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.5.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.6.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

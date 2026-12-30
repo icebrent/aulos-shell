@@ -1,5 +1,7 @@
 # Pet migration
 
+以下记录适用于早期 GPT White 版本。AULOS 九姿态版本的公开资源目录和 MCP 构建均不再包含私人角色。原角色保留于仓库外的私人素材库。
+
 2026-10-06，只读调查 `harness-pet`；未修改参考项目。
 
 ## Investigated

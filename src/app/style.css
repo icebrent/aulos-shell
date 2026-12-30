@@ -174,36 +174,36 @@
   background: var(--paper);
   font-synthesis: none;
   font-weight: 400;
-  --app-paper: #f2f0e9;
+  --app-paper: #eef3fc;
   --paper: var(--app-paper);
-  --app-ink: #343a34;
+  --app-ink: #222e4b;
   --ink: var(--app-ink);
-  --app-muted: #737970;
+  --app-muted: #52617e;
   --muted: var(--app-muted);
-  --app-line: #d8dcd0;
+  --app-line: #c9d5ec;
   --line: var(--app-line);
-  --app-accent: #647558;
+  --app-accent: #395dab;
   --accent: var(--app-accent);
-  --app-panel: #f8f7f2;
+  --app-panel: #f9fbff;
   --panel: var(--app-panel);
-  --app-orbit: #c7cebc;
+  --app-orbit: #a4bce8;
   --orbit: var(--app-orbit);
-  --shade: #343a3417;
+  --shade: #222e4b17;
 }
 :root[data-theme="dark"] {
-  --app-paper: #1c2421;
+  --app-paper: #121b31;
   --paper: var(--app-paper);
-  --app-ink: #e3e7de;
+  --app-ink: #eaf0ff;
   --ink: var(--app-ink);
-  --app-muted: #a2ada0;
+  --app-muted: #aabbdc;
   --muted: var(--app-muted);
-  --app-line: #38433b;
+  --app-line: #334464;
   --line: var(--app-line);
-  --app-accent: #aabd96;
+  --app-accent: #95baff;
   --accent: var(--app-accent);
-  --app-panel: #26302a;
+  --app-panel: #1c2945;
   --panel: var(--app-panel);
-  --app-orbit: #43503f;
+  --app-orbit: #435d90;
   --orbit: var(--app-orbit);
   --shade: #0007;
 }
@@ -248,6 +248,13 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.shell:not(.mcp) {
+  background: radial-gradient(
+    ellipse 62% 55% at var(--pet-glow-center, 78% 75%),
+    color-mix(in srgb, var(--orbit) 22%, transparent),
+    transparent
+  );
 }
 .shell.mcp {
   /* Public MCP host tokens follow host theme notifications; palette is fallback. */
@@ -411,7 +418,7 @@ header {
   width: 100%;
   height: auto;
   object-fit: contain;
-  transform-origin: 52.6% 96.2%;
+  transform-origin: 50% 94.5%;
   animation: breathe 6s ease-in-out infinite;
   filter: drop-shadow(0 6px 8px var(--shade));
 }
@@ -451,8 +458,7 @@ header {
 .companion[data-mood="think"] .pet {
   animation: breathe 3s ease-in-out infinite;
 }
-.companion[data-state="success"] .pet,
-.companion[data-mood="happy"] .pet {
+.companion[data-state="success"] .pet {
   animation: happy 0.7s ease-in-out 2;
 }
 .companion[data-state="error"] .pet {
@@ -744,8 +750,9 @@ footer {
    Header + stable information occupy the first row; only scenery is below it. */
 .shell.mobile {
   --conversation-safe-line: 46dvh;
-  --mobile-pet-lift: 132px;
-  --mobile-pet-shift: 48px;
+  --pet-glow-center: 70% 39%;
+  --mobile-pet-lift: 146px;
+  --mobile-pet-shift: min(20vw, 80px);
   --mobile-top-inset: calc(
     max(env(safe-area-inset-top), var(--mobile-top-reserve)) +
       var(--mobile-app-spacing)
@@ -930,7 +937,7 @@ footer {
   position: relative;
   right: auto;
   bottom: auto;
-  width: min(100%, 380px);
+  width: min(66vw, 248px);
   height: auto;
   margin: 0;
   flex-shrink: 0;

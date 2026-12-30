@@ -45,7 +45,7 @@ try {
     "data-state",
     "idle",
   );
-  await expect(page.locator(".pet")).toHaveJSProperty("naturalWidth", 637);
+  await expect(page.locator(".pet")).toHaveJSProperty("naturalWidth", 468);
   expect(geoRequests).toBe(0);
   await page.screenshot({
     path: "test-results/desktop-light.png",
@@ -341,9 +341,9 @@ try {
         expect(geometry.weather.bottom).toBeLessThanOrEqual(geometry.safeLine);
         expect(geometry.info.bottom).toBeCloseTo(geometry.safeLine, 0);
         expect(geometry.pet.top).toBeGreaterThanOrEqual(
-          geometry.safeLine - 132 - 0.1,
+          geometry.safeLine - 146 - 0.1,
         );
-        expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 131);
+        expect(geometry.pet.top).toBeLessThanOrEqual(geometry.safeLine - 145);
         expect(geometry.pet.bottom).toBeLessThan(size.height - 100);
         expect(geometry.orbit.left).toBeGreaterThanOrEqual(12);
         expect(geometry.orbit.right).toBeLessThanOrEqual(size.width - 12);
@@ -381,14 +381,17 @@ try {
         await expect(frame.locator(".pet-caption")).toBeHidden();
         if (inset === "full" && theme === "light") {
           const original = await frame.locator(".pet").getAttribute("src");
-          // Test-only atlas bounds: all four reviewed 637x393 poses have their
-          // face inside x=260..430, with the chin above y=216 (~55% height).
+          // Conservative face envelope on the 468 x 289 AULOS atlas.
           for (const [state, pose] of [
             ["idle", "idle"],
             ["connecting", "greet"],
-            ["working", "think"],
-            ["success", "happy"],
-            ["error", "think"],
+            ["working", "working"],
+            ["success", "success"],
+            ["error", "error"],
+            ["idle", "think"],
+            ["idle", "focus"],
+            ["idle", "coffee"],
+            ["idle", "sleep"],
           ]) {
             await frame.locator(".pet").evaluate(
               async (element, value) => {
@@ -416,9 +419,9 @@ try {
                     .querySelector(".weather-symbol")!
                     .getBoundingClientRect();
                   return {
-                    bottom: box.top + box.height * 0.55,
-                    left: box.left + box.width * (260 / 637),
-                    right: box.left + box.width * (430 / 637),
+                    bottom: box.top + box.height * (257 / 289),
+                    left: box.left + box.width * (165 / 468),
+                    right: box.left + box.width * (307 / 468),
                     symbolLeft: symbol.left,
                   };
                 }, phase);

@@ -15,7 +15,7 @@ src/services               Open-Meteo、校验、容错存储
 src/shared                 tool/result schema、基础样式
 src/server/mcp.ts          MCP tool 与 UI resource 注册
 api/mcp.ts                 Vercel Node HTTP handler
-public/pet                 四个透明姿态
+public/pet                 九个 AULOS 透明姿态
 scripts                    构建、开发宿主、协议/浏览器验证
 generated                  构建生成的 HTML/module（忽略）
 docs                       调查、迁移、部署、验证记录
@@ -62,11 +62,11 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 `.shell.mobile` 使用100dvh，`--conversation-safe-line: 46dvh` 是应用内部设计约束，不是宿主 API。header 在 top inset 后占44px；scene grid 第一行精确到 safe line，`.mobile-information-zone` 放日期、72–88px时钟、紧凑天气与地点入口。异常天气或长地点允许该区内部滚动，内容不侵入 ambient zone。地点 dialog 也限制在 top inset 与 safe line 之间并内部滚动。
 
-第二行 `.mobile-ambient-zone` 从 safe line 开始，桌宠保留最大380px宽，并使用集中定义的 `--mobile-pet-lift: 132px` 向上偏移，并通过 `--mobile-pet-shift: 48px` 向右偏移，为最低动画姿态留出面部余量，允许装饰性头部露入安全线上方。信息区位于更高绘制层，ambient 区不接收点击，避免挡住重要交互。pet caption 与 scene label 在 mobile 隐藏，所有 bridge 状态移至顶部状态点（connected/working/error），Check connection 只保留 Desktop。ambient 背景从 safe line 开始。底部仅按 `max(24px, env(bottom), hostBottom)` 留白，桌宠靠上定位，不猜 composer 高度。
+第二行 `.mobile-ambient-zone` 从 safe line 开始，桌宠保留最大248px宽，并使用集中定义的 `--mobile-pet-lift: 146px` 向上偏移，并通过 `--mobile-pet-shift: min(20vw, 80px)` 向右偏移，为最低动画姿态留出面部余量，允许装饰性头部露入安全线上方。信息区位于更高绘制层，ambient 区不接收点击，避免挡住重要交互。pet caption 与 scene label 在 mobile 隐藏，所有 bridge 状态移至顶部状态点（connected/working/error），Check connection 只保留 Desktop。ambient 背景从 safe line 开始。底部仅按 `max(24px, env(bottom), hostBottom)` 留白，桌宠靠上定位，不猜 composer 高度。
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.5.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.6.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 
@@ -78,9 +78,9 @@ UI URI 最小升级至 `ui://aulos-shell/v0.5.0/home.html`，用于新的宿主�
 
 ## Ambient pet moods
 
-`src/pet/ambient.ts`提供独立的视觉mood，不修改PetController的真实连接状态。仅真实状态idle且页面可见、系统未启用减少动态效果时，每隔15～35秒随机播放greet/think/happy姿态2400ms，避免连续重复。真实连接事件立即取消随机动作及旧timer，回到idle后重新计时。暂停期间不累计补播，恢复后等待新间隔；卸载时清理订阅/timer。随机动作复用原有图片和CSS动画，caption与bridge status始终来自真实状态，避免伪造working/success语义。
+`src/pet/ambient.ts`提供独立的视觉mood，不修改PetController的真实连接状态。仅真实状态idle且页面可见、系统未启用减少动态效果时，每隔15～35秒随机播放greet/think/focus/coffee/sleep姿态2400ms，避免连续重复。真实连接事件立即取消随机动作及旧timer，回到idle后重新计时。暂停期间不累计补播，恢复后等待新间隔；卸载时清理订阅/timer。随机动作复用原有图片和CSS动画，caption与bridge status始终来自真实状态，避免伪造working/success语义。
 
-Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%。桌宠本身的132px上移、48px右移与大小不变。circle的旋转后bounding box在指定Mobile尺寸中距离左右屏幕边界至少12px；Desktop圆环不变。
+Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%。桌宠向上偏移146px、向右偏移20vw（最大80px）。circle的旋转后bounding box在指定Mobile尺寸中距离左右屏幕边界至少12px；Desktop圆环不变。
 
 ## Today information (2026-10-07)
 
@@ -92,4 +92,4 @@ Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%
 
 独立站通过 `/api/information?module=news` 读取新闻。Today 显示相关条数，News 默认最近 24 小时，翻页不重新请求。
 
-开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.5.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.6.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

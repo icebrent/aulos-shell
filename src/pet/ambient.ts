@@ -1,6 +1,7 @@
 import type { PetController } from "./controller";
 
-export type PetMood = "greet" | "think" | "happy";
+const moods = ["greet", "think", "focus", "coffee", "sleep"] as const;
+export type PetMood = (typeof moods)[number];
 export class AmbientPet {
   private mood: PetMood | null = null;
   private previous: PetMood | null = null;
@@ -42,9 +43,7 @@ export class AmbientPet {
     this.timer = setTimeout(
       () => {
         if (!this.enabled || this.source.getSnapshot() !== "idle") return;
-        const choices = (["greet", "think", "happy"] as const).filter(
-          (mood) => mood !== this.previous,
-        );
+        const choices = moods.filter((mood) => mood !== this.previous);
         const mood = choices[Math.floor(this.random() * choices.length)];
         this.previous = mood;
         this.set(mood);

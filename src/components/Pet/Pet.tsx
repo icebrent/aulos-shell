@@ -4,9 +4,9 @@ import type { PetController, PetState } from "../../pet/controller";
 const poses: Record<PetState, string> = {
   idle: "idle",
   connecting: "greet",
-  working: "think",
-  success: "happy",
-  error: "think",
+  working: "working",
+  success: "success",
+  error: "error",
 };
 const captions: Record<PetState, string> = {
   idle: "Here with you.",
@@ -36,6 +36,7 @@ export function Pet({ controller }: { controller: PetController }) {
     controller.subscribe,
     controller.getSnapshot,
   );
+  const pose = state === "idle" && mood ? mood : poses[state];
   return (
     <section
       className="companion"
@@ -47,14 +48,10 @@ export function Pet({ controller }: { controller: PetController }) {
       <div className="pet-shadow" aria-hidden="true" />
       <img
         className="pet"
-        src={
-          __MCP_MODE__
-            ? __PET_ASSETS__[state === "idle" && mood ? mood : poses[state]]
-            : `/pet/${state === "idle" && mood ? mood : poses[state]}.png`
-        }
-        width="637"
-        height="393"
-        alt="White-haired winged companion"
+        src={__MCP_MODE__ ? __PET_ASSETS__[pose] : `/pet/${pose}.png`}
+        width="468"
+        height="289"
+        alt="AULOS companion"
         draggable="false"
       />
       <p className="pet-caption" aria-live="polite">
