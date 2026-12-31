@@ -4,7 +4,7 @@
 
 使用当前官方 TypeScript MCP SDK **1.32.1**、OpenAI MCP Extensions **0.1.0**。查询时 MCP Apps 最新为 2.0.3，但 Extensions 的 peer 明确要求 `^1.7.5`，因此固定 **1.7.5**，没有忽略 peer 错误。TypeScript 5.9.3 满足当前 typescript-eslint peer。`pnpm peers check` 无冲突。
 
-只读参考已成功 PoC `sidebar proof of concept`：复用 App/AppBridge 用法、handler 在 connect 前注册、OpenAIExtensions、tool/resource metadata 结构与自包含 HTML 思路。PoC 的 stdio、mock usage 数据和 UI 不迁移。
+参考早期侧边栏原型：复用 App/AppBridge 用法、handler 在 connect 前注册、OpenAIExtensions、tool/resource metadata 结构与自包含 HTML 思路。PoC 的 stdio、mock usage 数据和 UI 不迁移。
 
 remote 使用 **Streamable HTTP**；不是 legacy SSE。Vercel Node function 每次创建 McpServer 与 transport，`sessionIdGenerator: undefined`、`enableJsonResponse: true`。POST 支持 initialize、notifications、tools/resources 请求；GET/DELETE 返回 405，OPTIONS 返回 204。无需 session 持久化或永久连接。
 

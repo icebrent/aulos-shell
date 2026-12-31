@@ -122,9 +122,11 @@ UI resource 已更新为 `ui://aulos-shell/v0.6.0/home.html`；app/tool 协议�
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 
-## 素材与使用范围
+## 许可证与素材使用范围
 
-默认桌宠采用用户提供的 AULOS 九种姿态。独立站读取 `public/pet/`，MCP 在构建时内嵌同一组 PNG。统一画布 468 × 289，基线 y=273。待机、连接、处理、完成和异常分别使用 idle、greet、working、success、error。随机动作可显示 greet、think、focus、coffee、sleep，不改变真实连接状态。这些图片用于 AULOS 网站及 MCP 界面，未授予第三方再分发许可。
+作者有权授权的源代码、脚本、配置、测试及配套文档采用 [MIT](LICENSE)。第三方组件保留各自的许可证。AULOS 角色图和品牌标志按[素材使用说明](ASSETS.md)处理。
+
+默认桌宠采用用户提供的 AULOS 九种姿态。独立站读取 `public/pet/`，MCP 在构建时内嵌同一组 PNG。统一画布 468 × 289，基线 y=273。待机、连接、处理、完成和异常分别使用 idle、greet、working、success、error。随机动作可显示 greet、think、focus、coffee、sleep，不改变真实连接状态。允许随 AULOS 项目复制、构建和展示九张角色图，不单独分发素材。
 
 以下为历史版本 GPT White 的素材说明。现行构建不读取这些图片，旧版本的署名及使用限制继续保留。
 
