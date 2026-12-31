@@ -4,8 +4,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../src/server/mcp.js";
 import { shellStatus } from "../src/server/weather.js";
-import { createWeatherProvider } from "../src/services/weather.js";
-import { statusSchema, TOOL_NAME } from "../src/shared/protocol.js";
+import { createWeatherProvider, locate } from "../src/services/weather.js";
+import {
+  publicStatusSchema,
+  statusResult,
+  widgetStatus,
+  TOOL_NAME,
+} from "../src/shared/protocol.js";
 import type { WeatherProvider } from "../src/shared/weather.js";
 
 const current = {
@@ -28,8 +33,8 @@ const metadata = {
     region: "Tochigi",
     country: "JP",
     timezone: "Asia/Tokyo",
-    latitude: 36.56,
-    longitude: 139.88,
+    latitude: 36.561234,
+    longitude: 139.881234,
   },
 };
 
@@ -84,27 +89,36 @@ test("MCP SDK forwards tool-call metadata; host coordinates query weather and re
         _meta: metadata,
       });
       assert.equal(result.isError, undefined);
-      const data = statusSchema.parse(result.structuredContent);
+      const data = widgetStatus(result);
+      const visible = publicStatusSchema
+        .strict()
+        .parse(result.structuredContent);
+      assert.deepEqual(result.structuredContent, visible);
+      assert.deepEqual(visible.weather?.current, current);
+      assert.doesNotMatch(
+        JSON.stringify([result.content, result.structuredContent]),
+        /location|latitude|longitude|Utsunomiya|Tochigi|Asia\/Tokyo|36\.56/i,
+      );
       assert.equal(data.location?.source, "host");
       assert.equal(data.weather?.current.temperature, 18);
       assert.equal(data.location?.latitude, 36.56);
       assert.equal(data.location?.timezone, "Asia/Tokyo");
     }
     assert.equal(locations.length, 2);
-    const overridden = statusSchema.parse(
-      (
-        await client.callTool({
-          name: TOOL_NAME,
-          arguments: { location: manual },
-          _meta: metadata,
-        })
-      ).structuredContent,
-    );
+    const manualResult = await client.callTool({
+      name: TOOL_NAME,
+      arguments: { location: manual },
+      _meta: metadata,
+    });
+    const overridden = widgetStatus(manualResult);
     assert.equal(overridden.location?.name, "Tokyo");
     assert.equal(overridden.location?.source, "manual");
-    const noLocation = statusSchema.parse(
-      (await client.callTool({ name: TOOL_NAME, arguments: {} }))
-        .structuredContent,
+    assert.doesNotMatch(
+      JSON.stringify(manualResult.structuredContent),
+      /Tokyo|latitude|longitude/,
+    );
+    const noLocation = widgetStatus(
+      await client.callTool({ name: TOOL_NAME, arguments: {} }),
     );
     assert.equal(noLocation.weather, null);
     assert.equal(noLocation.status, "ready");
@@ -227,4 +241,62 @@ test("geocoding misses, upstream 503, network failures and aborts preserve ready
   assert.equal(data.status, "ready");
   assert.equal(data.weather, null);
   assert.equal(data.location?.source, "host");
+});
+
+test("browser geolocation is rounded before leaving the client and at the server boundary", async () => {
+  const original = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+  const coords = { latitude: -12.34678, longitude: 34.56321 };
+  const expected = { latitude: -12.35, longitude: 34.56 };
+  try {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({ coords } as GeolocationPosition),
+      },
+    });
+    assert.deepEqual(await locate(), { name: "Current location", ...expected });
+  } finally {
+    if (original) Object.defineProperty(navigator, "geolocation", original);
+    else Reflect.deleteProperty(navigator, "geolocation");
+  }
+  const requests: unknown[] = [];
+  const data = await shellStatus(
+    { location: { name: "Current location", ...coords, source: "browser" } },
+    undefined,
+    {
+      searchCities: async () => [],
+      getWeather: async (location) => {
+        requests.push(location);
+        throw new Error("synthetic failure");
+      },
+    },
+  );
+  assert.deepEqual(requests, [
+    { name: "Current location", ...expected, source: "browser" },
+  ]);
+  const result = statusResult(data);
+  assert.equal(result.structuredContent.weatherStatus, "unavailable");
+  assert.doesNotMatch(
+    JSON.stringify(result.structuredContent),
+    /latitude|longitude|Current location/,
+  );
+  assert.equal(widgetStatus(result).location?.latitude, expected.latitude);
+});
+
+test("city search is available only to the widget, including on replay", async () => {
+  const data = await shellStatus({ cityQuery: "Test" }, undefined, {
+    getWeather: async () => current,
+    searchCities: async () => [manual],
+  });
+  const result = statusResult(data);
+  assert.equal(widgetStatus(result).cities?.[0].name, manual.name);
+  assert.equal(
+    widgetStatus({ structuredContent: data }).cities?.[0].name,
+    manual.name,
+  );
+  assert.doesNotMatch(
+    JSON.stringify(result.structuredContent),
+    /cities|Tokyo|latitude|longitude/,
+  );
 });

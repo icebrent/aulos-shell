@@ -4,7 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../src/server/mcp";
 import { informationSchema, INFORMATION_TOOL } from "../src/shared/information";
-import { statusSchema, TOOL_NAME } from "../src/shared/protocol";
+import { publicStatusSchema, TOOL_NAME } from "../src/shared/protocol";
 
 test("MCP tools retain the relevant News collection independently of UI context", async () => {
   const savedFetch = globalThis.fetch;
@@ -72,12 +72,14 @@ test("MCP tools retain the relevant News collection independently of UI context"
       hours: 48,
       source: "eetimes-japan,nikkei-xtech",
     });
-    const shell = statusSchema.parse(
-      (await client.callTool({ name: TOOL_NAME, arguments: {} }))
-        .structuredContent,
-    );
+    const shell = publicStatusSchema
+      .strict()
+      .parse(
+        (await client.callTool({ name: TOOL_NAME, arguments: {} }))
+          .structuredContent,
+      );
     assert.equal(shell.weather, null);
-    assert.equal(shell.location, null);
+    assert.equal("location" in shell, false);
   } finally {
     globalThis.fetch = savedFetch;
     for (const [key, value] of [["SIGNAL_FEED_URL", savedNews]]) {

@@ -6,7 +6,7 @@ import {
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { TOOL_NAME, statusSchema } from "../src/shared/protocol";
+import { TOOL_NAME, statusSchema, statusResult } from "../src/shared/protocol";
 import { INFORMATION_TOOL, emptyInformation } from "../src/shared/information";
 const client = new Client({ name: "AULOS local test host", version: "0.1.0" });
 await client.connect(
@@ -27,25 +27,27 @@ const fixtureWeather = (args: Record<string, unknown> = {}) => {
   };
   return {
     content: [],
-    structuredContent: statusSchema.parse({
-      name: "AULOS Shell",
-      version: "0.1.0",
-      status: "ready",
-      location,
-      weatherStatus: "available",
-      weather: {
+    ...statusResult(
+      statusSchema.parse({
+        name: "AULOS Shell",
+        version: "0.1.0",
+        status: "ready",
         location,
-        updatedAt: new Date().toISOString(),
-        current: {
-          temperature: 18 + weatherCalls,
-          condition: "Overcast",
-          high: 22,
-          low: 14,
-          rain: 25,
-          precipitation: 0,
+        weatherStatus: "available",
+        weather: {
+          location,
+          updatedAt: new Date().toISOString(),
+          current: {
+            temperature: 18 + weatherCalls,
+            condition: "Overcast",
+            high: 22,
+            low: 14,
+            rain: 25,
+            precipitation: 0,
+          },
         },
-      },
-    }),
+      }),
+    ),
   };
 };
 const top = options.get("inset") === "partial" ? 47 : 96;
@@ -142,12 +144,14 @@ bridge.oncalltool = async (params) => {
     if (params.arguments?.cityQuery)
       return {
         content: [],
-        structuredContent: statusSchema.parse({
-          name: "AULOS Shell",
-          version: "0.1.0",
-          status: "ready",
-          cities: [{ name: "Test City, Fixture", latitude: 1, longitude: 2 }],
-        }),
+        ...statusResult(
+          statusSchema.parse({
+            name: "AULOS Shell",
+            version: "0.1.0",
+            status: "ready",
+            cities: [{ name: "Test City, Fixture", latitude: 1, longitude: 2 }],
+          }),
+        ),
       };
     return fixtureWeather(params.arguments);
   }

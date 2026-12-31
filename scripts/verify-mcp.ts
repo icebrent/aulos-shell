@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
-import { TOOL_NAME, UI_URI, statusSchema } from "../src/shared/protocol";
+import {
+  TOOL_NAME,
+  UI_URI,
+  publicStatusSchema,
+  widgetStatus,
+} from "../src/shared/protocol";
 import { INFORMATION_TOOL, informationSchema } from "../src/shared/information";
 function verifyIcons(icons: { src: string; theme?: string }[] | undefined) {
   assert.ok(icons);
@@ -65,9 +70,10 @@ try {
   for (let index = 0; index < 2; index++) {
     const result = await client.callTool({ name: TOOL_NAME, arguments: {} });
     assert.ok(!result.isError);
-    const data = statusSchema.parse(result.structuredContent);
+    const data = publicStatusSchema.strict().parse(result.structuredContent);
+    assert.equal(widgetStatus(result).location, null);
     assert.equal(data.weather, null);
-    assert.equal(data.location, null);
+    assert.equal("location" in data, false);
   }
   const invalid = await client.callTool({ name: "unknown", arguments: {} });
   assert.equal(invalid.isError, true);

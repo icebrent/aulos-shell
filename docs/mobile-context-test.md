@@ -1,6 +1,6 @@
 # 真实 ChatGPT 手机测试
 
-当前 UI resource：`ui://aulos-shell/v0.6.0/home.html`。全局对话 icon 在三种 MCP view 中可用，只有点击才附加页面 context。Standalone 不显示此 icon。
+当前 UI resource：`ui://aulos-shell/v0.6.1/home.html`。全局对话 icon 在三种 MCP view 中可用，只有点击才附加页面 context。Standalone 不显示此 icon。
 
 ## 准备
 

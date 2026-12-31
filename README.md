@@ -67,6 +67,7 @@ pnpm dev
 
 - 时间使用浏览器本地 timezone，24 小时制，每分钟更新。
 - Standalone 首次不请求定位、不默认城市；Plugin 首次使用 tool-call `_meta["openai/userLocation"]` 的 coarse location。点击 **Set location** 搜索城市，或明确点击 **Use my location** 才调用浏览器定位。
+- 浏览器定位在发出请求前将经纬度舍入到小数点后两位，宿主坐标在服务端也按同一精度处理。MCP 的模型可见结果包含天气读数和更新时间，地点与候选城市仅通过工具结果的 `_meta` 交给界面。手动搜索和选择城市仍会向相应服务发送查询所需的信息。
 - 定位优先级：保存的手动地点 → host coarse location → 主动浏览器定位 → Set location。手动地点与其上次天气保存在当前 browser/origin 的 localStorage；host/browser 自动位置不持久化。**Forget location** 清除手动设置并回到本次 host 提示。存储被宿主禁止时仍可在当前页面使用。
 - Plugin 天气与城市搜索通过现有 `aulos.getShellStatus` 在 server 访问 Open-Meteo；standalone 保留客户端访问，两者共享 WeatherProvider 实现。返回精简 snapshot（摄氏度、条件、今日最高／最低、降雨概率、当前降水和 updatedAt），失败不影响时间、桌宠或 bridge。
 - Plugin mount 直接 hydrate initial tool result，不补发请求或 polling。服务器看不到 iframe 的 localStorage，因此已保存手动地点首次显示其上次 snapshot；没有 snapshot 的旧设置需点击天气 **Refresh** 获取。天气 Refresh 重新读取本次 host metadata；**Check connection** 仅检查连接。host hint 不写服务器日志、数据库、analytics 或永久缓存。
@@ -120,7 +121,7 @@ MCP 的 Serverless 验证覆盖请求体延迟解析，格式错误的 JSON 应�
 
 Time / Today 的 Mobile 布局将 `46dvh` 以上作为 stable information zone，下方是桌宠与 ambient graphics；桌宠向上偏移 146px、向右偏移 20vw（最大 80px），让装饰性的头部在聊天浮层上方露出，信息区保持在其上层；底部没有关键 UI。Mobile MCP 在 AULOS 标志旁用状态点表示 connected / working / error，连接检查按钮只保留 Desktop。时间字体为 `clamp(60px, 16vw, 72px)`，信息区底部保留 12px 留白与长内容滚动兜底。顶部使用公开 host context 与 safeAreaInsets，并集中设置 88px 最小 chrome fallback，完整 top inset 不重复叠加。Standalone Mobile 只使用自身 safe area。详见 [架构](docs/architecture.md)。
 
-UI resource 已更新为 `ui://aulos-shell/v0.6.0/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
+UI resource 已更新为 `ui://aulos-shell/v0.6.1/home.html`；app/tool 协议版本仍为 0.1.0。Git-based Vercel 部署完成后，在 ChatGPT Plugin 中 Refresh，再重新打开 AULOS，获取新资源。临时 bridge 诊断现仅在开发构建提供 `aulosBridgeDiagnostics()`；正式构建不包含该 helper。操作与判读见 [诊断指南](docs/bridge-diagnostics.md)。
 
 天气受网络与 Open-Meteo 免费非商业 API 限额影响。Plugin CSP connectDomains 已清空，iframe 不直接请求天气 API。host metadata 可缺失；iframe geolocation 和持久存储由宿主决定。布局不查询 host DOM，也不控制 conversation overlay 或 native composer。
 

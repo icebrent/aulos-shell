@@ -11,6 +11,12 @@ export const locationSchema = z.object({
   timezone: z.string().optional(),
 });
 export type WeatherLocation = z.infer<typeof locationSchema>;
+export function weatherCoordinates(latitude: number, longitude: number) {
+  return {
+    latitude: Math.round(latitude * 100) / 100,
+    longitude: Math.round(longitude * 100) / 100,
+  };
+}
 export const resolvedLocationSchema = locationSchema.extend({
   source: z.enum(["manual", "host", "browser"]),
   city: z.string().optional(),

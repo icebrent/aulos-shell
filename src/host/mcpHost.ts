@@ -12,7 +12,7 @@ import {
 import { DiagnosticTransport } from "./bridgeDiagnostics";
 import { OpenAIExtensions } from "@openai/mcp-extensions/app";
 import { PetController } from "../pet/controller";
-import { statusSchema, TOOL_NAME } from "../shared/protocol";
+import { widgetStatus, TOOL_NAME } from "../shared/protocol";
 import type { HostAdapter, HostSnapshot } from "./types";
 import { INFORMATION_TOOL, informationSchema } from "../shared/information";
 export function mcpHost(): HostAdapter {
@@ -74,21 +74,20 @@ export function mcpHost(): HostAdapter {
     if (disposed || busy) return;
     if (modelContextSchema.safeParse(result.structuredContent).success) return;
     if (informationSchema.safeParse(result.structuredContent).success) return;
-    if (
-      result.isError ||
-      !statusSchema.safeParse(result.structuredContent).success
-    ) {
+    try {
+      if (result.isError) throw new Error("Tool failed");
+      update({
+        shellStatus: widgetStatus(result),
+        message: "MCP bridge ready",
+        status: "connected",
+      });
+    } catch {
       pet.dispatch("fail");
       update({
         message: "Host tool returned an error. Try again.",
         status: "error",
       });
-    } else
-      update({
-        shellStatus: statusSchema.parse(result.structuredContent),
-        message: "MCP bridge ready",
-        status: "connected",
-      });
+    }
   };
   return {
     mode: "mcp",
@@ -136,7 +135,7 @@ export function mcpHost(): HostAdapter {
           { timeout: 10000 },
         );
         if (result.isError) throw new Error("Tool failed");
-        const data = statusSchema.parse(result.structuredContent);
+        const data = widgetStatus(result);
         if (!disposed) {
           pet.dispatch("succeed");
           update({
@@ -165,7 +164,7 @@ export function mcpHost(): HostAdapter {
         { timeout: 15000 },
       );
       if (result.isError) throw new Error("Weather unavailable");
-      return statusSchema.parse(result.structuredContent);
+      return widgetStatus(result);
     },
     async informationRequest(input) {
       if (!snapshot.ready) throw new Error("Bridge is not ready.");

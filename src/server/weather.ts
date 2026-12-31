@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { statusSchema, type StatusInput } from "../shared/protocol.js";
-import type { ResolvedLocation, WeatherProvider } from "../shared/weather.js";
+import {
+  weatherCoordinates,
+  type ResolvedLocation,
+  type WeatherProvider,
+} from "../shared/weather.js";
 import { createWeatherProvider } from "../services/weather.js";
 
 // The installed OpenAI Extensions 0.1.0 exports no userLocation type.
@@ -74,8 +78,8 @@ export async function shellStatus(
         if (!matches.length)
           return statusSchema.parse({ ...base, weatherStatus: "unavailable" });
         // City-centre weather coordinates, not inferred precise user coordinates.
-        latitude = Math.round(matches[0].latitude * 100) / 100;
-        longitude = Math.round(matches[0].longitude * 100) / 100;
+        latitude = matches[0].latitude;
+        longitude = matches[0].longitude;
       }
       location = {
         ...hint,
@@ -89,6 +93,12 @@ export async function shellStatus(
     }
     location ??= input.location ?? null;
     if (!location) return statusSchema.parse(base);
+    if (location.source !== "manual") {
+      location = {
+        ...location,
+        ...weatherCoordinates(location.latitude, location.longitude),
+      };
+    }
     const current = await provider.getWeather(location, signal);
     return statusSchema.parse({
       ...base,

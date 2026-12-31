@@ -66,13 +66,13 @@ SDK 没有说明 top inset 是否包含全部宿主 chrome，也没有暴露 com
 
 Desktop 的分区 wrapper 使用 `display: contents`，保持原有 clock/weather/pet 的 containing block、尺寸和位置。开发用 `/__host?mobile=1` 在 iframe 外模拟88px chrome、100px composer 与从47dvh开始的有限聊天浮层（按用户截图调整）；这些模拟值仅用于测试，不进入 production bundle。smoke 覆盖390×844、393×852、430×932的light/dark、完整/部分/缺失inset与浮层开关。
 
-UI URI 最小升级至 `ui://aulos-shell/v0.6.0/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
+UI URI 最小升级至 `ui://aulos-shell/v0.6.1/home.html`，用于新的宿主缓存键；tool、plugin identity、global entrypoint 和app/status协议版本未改。依据：[官方 UI resource 缓存说明](https://developers.openai.com/plugins/build/chatgpt-ui)。
 
 ## Weather location flow (2026-10-07)
 
 `aulos.getShellStatus` handler 从第二个参数 `_meta["openai/userLocation"]` 读取可缺失 coarse hint。当前 Extensions 0.1.0 未提供该位置类型；MCP SDK metadata 为 unknown-valued map，使用独立 Zod schema 校验 city/region/country/timezone（可选字符串）和 latitude/longitude（可选有限数值）。无坐标时搜索城市并匹配 region/country，使用舍入到两位小数的城市中心天气坐标，未添加推测的用户地址或更精确用户位置。
 
-`WeatherProvider` 共享 Open-Meteo 请求与响应校验，server 支持注入 mock fetch/provider。Plugin 的天气和城市搜索均使用原 tool 的可选 location/cityQuery 参数；connectionOnly 只做连接检查。定位为 manual → host → 用户主动 browser → null。服务端总查询预算 8 秒，缺失位置返回 weather:null，网络/解析/超时失败仍 status:ready。返回精简 WeatherSnapshot，无服务器缓存、日志、存储或 analytics。
+`WeatherProvider` 共享 Open-Meteo 请求与响应校验，server 支持注入 mock fetch/provider。Plugin 的天气和城市搜索均使用原 tool 的可选 location/cityQuery 参数；connectionOnly 只做连接检查。定位为 manual → host → 用户主动 browser → null。服务端总查询预算 8 秒，缺失位置返回 weather:null，网络/解析/超时失败仍 status:ready。浏览器定位在进入 MCP 或天气请求前舍入到两位小数，服务端也会对自动定位做同样处理。模型可见的天气只含 current 和 updatedAt，界面通过结果的 `_meta["aulos/widgetStatus"]` 取得完整 WeatherSnapshot 和候选城市。无服务器缓存、日志、存储或 analytics。
 
 `ontoolresult` 在 connect 前注册，初次直接 hydrate。iframe localStorage 无法在初次 server call 读取：保存的 manual 地点使用其上次 manual snapshot，显式 Refresh 请求新天气；没有旧 snapshot 时显示地点但需 Refresh。host/browser 位置只保留运行时；Forget 清除 manual 地点/snapshot，回到本次 host result。天气 Refresh 不影响连接检查/桌宠职责，无自动 polling。Standalone 继续客户端天气、搜索与显式 GPS。MCP CSP connectDomains 为空，standalone 使用不同构建目标且不受该 resource CSP 约束。
 
@@ -92,4 +92,4 @@ Mobile圆环宽度从90%收为72%，left=12%，圆心从容器50%略左移至48%
 
 独立站通过 `/api/information?module=news` 读取新闻。Today 显示相关条数，News 默认最近 24 小时，翻页不重新请求。
 
-开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.6.0，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。
+开发 `/__host?information=1&mobile=1` 的 `await aulosCurrentView()` 实际调用 UI tool；未点击分享时 `aulosContextUpdates()` 应为 0，`aulosPageReads()` 仅在显式读取后增长。`aulosDebugState()` 与这些 synthetic helper 不进入正式部署。UI resource 为 v0.6.1，需要 Refresh Plugin 并重新打开。实机测试见 [手机测试指南](mobile-context-test.md)。真实 ChatGPT UI-tool discovery 与 composer/asdk 行为未由 synthetic host 证明，不添加 host DOM/CSS/composer hack。

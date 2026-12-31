@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { weatherCoordinates } from "../shared/weather.js";
 import type {
   Weather,
   WeatherLocation,
@@ -34,9 +35,13 @@ export async function getWeather(
   signal?: AbortSignal,
   fetcher: typeof fetch = fetch,
 ): Promise<Weather> {
+  const { latitude, longitude } = weatherCoordinates(
+    location.latitude,
+    location.longitude,
+  );
   const params = new URLSearchParams({
-    latitude: String(location.latitude),
-    longitude: String(location.longitude),
+    latitude: String(latitude),
+    longitude: String(longitude),
     current: "temperature_2m,weather_code,precipitation",
     daily:
       "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
@@ -117,8 +122,10 @@ export function locate(): Promise<WeatherLocation> {
       (position) =>
         resolve({
           name: "Current location",
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+          ...weatherCoordinates(
+            position.coords.latitude,
+            position.coords.longitude,
+          ),
         }),
       () =>
         reject(

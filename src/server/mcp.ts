@@ -14,7 +14,8 @@ import {
 import { html } from "../../generated/mcp-ui.js";
 import { icons } from "../../generated/icons.js";
 import {
-  statusSchema,
+  publicStatusSchema,
+  statusResult,
   statusInputSchema,
   TOOL_NAME,
   UI_URI,
@@ -69,9 +70,9 @@ export function createMcpServer(provider?: WeatherProvider) {
     {
       title: "AULOS Shell",
       description:
-        "Open the quiet AULOS home screen with optional weather from coarse host location or a user-selected place. Can check the MCP connection or search weather cities. Use as needed for Time, Weather or Location questions. The user can explicitly attach page context with the UI chat icon; that snapshot contains navigation and availability, not live weather values. Do not assume a previously attached page is still open. No ChatGPT reasoning state.",
+        "Open the quiet AULOS home screen with optional weather from coarse host location or a user-selected place. Can check the MCP connection or show city search results in the widget. Weather readings are returned without location details. The user can explicitly attach page context with the UI chat icon; that snapshot contains navigation and availability, not live weather values. Do not assume a previously attached page is still open. No ChatGPT reasoning state.",
       inputSchema: statusInputSchema.shape,
-      outputSchema: statusSchema.shape,
+      outputSchema: publicStatusSchema.shape,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -88,7 +89,7 @@ export function createMcpServer(provider?: WeatherProvider) {
       const data = await shellStatus(input, _meta, provider, signal);
       return {
         content: [{ type: "text", text: "AULOS Shell is ready." }],
-        structuredContent: data,
+        ...statusResult(data),
       };
     },
   );
@@ -138,7 +139,7 @@ export function createMcpServer(provider?: WeatherProvider) {
               title: tool.title,
               description: tool.description,
               inputSchema: z.toJSONSchema(statusInputSchema),
-              outputSchema: z.toJSONSchema(statusSchema),
+              outputSchema: z.toJSONSchema(publicStatusSchema),
               annotations: tool.annotations,
               execution: tool.execution,
               _meta: tool._meta,
