@@ -104,6 +104,8 @@ MCP 的 Serverless 验证覆盖请求体延迟解析，格式错误的 JSON 应�
 
 实际发布地址：[aulos-shell.vercel.app](https://aulos-shell.vercel.app/)。MCP URL 为 `https://aulos-shell.vercel.app/api/mcp`，`mcp.json` 已配置该地址，`plugin.json` 已记录 homepage。
 
+正式站更新后，可打开[新闻接口](https://aulos-shell.vercel.app/api/information?module=news)核对数据，再从 MCP 客户端读取新闻，确认两端都能访问 Signal Feed。
+
 2026-10-06 用户实测确认：Vercel remote MCP Plugin、global entrypoint、Desktop/Web 和 iOS ChatGPT Mobile 已正常运行，原生 conversation/composer 与 AULOS 共存。
 
 详细步骤见 [部署说明](docs/deployment.md)、[MCP 集成](docs/mcp-integration.md)、[架构](docs/architecture.md) 和 [桌宠迁移](docs/pet-migration.md)。
